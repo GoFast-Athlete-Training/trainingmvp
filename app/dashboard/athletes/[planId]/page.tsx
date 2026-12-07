@@ -2,6 +2,10 @@
 
 import { authFetch } from "@/components/AppProviders";
 import AthleteBaselines from "@/components/training-manager/AthleteBaselines";
+import {
+  ExecutionWeekPanel,
+  executionStampLine,
+} from "@/components/training-manager/ExecutionWeekPanel";
 import PlannedWorkoutPace from "@/components/training-manager/PlannedWorkoutPace";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -24,6 +28,8 @@ type GodDay = {
   workoutEditedAfterPush: boolean;
   garminWorkoutId: number | null;
   workoutCompleted: boolean;
+  workoutId: string | null;
+  garminDetailActivityId: string | null;
 };
 
 type GodWeek = {
@@ -46,23 +52,6 @@ type PlanDetail = {
   };
 };
 
-type ActivityRow = {
-  id: string;
-  name: string;
-  activityType: string | null;
-  startTime: string | null;
-  miles: number | null;
-  durationSeconds: number | null;
-};
-
-type CompletedDay = {
-  id: string;
-  title: string;
-  planDay: string | null;
-  workoutType: string;
-  miles: number | null;
-};
-
 function formatDateKey(dateKey: string): string {
   const [year, month, day] = dateKey.split("-").map(Number);
   if (!year || !month || !day) return dateKey;
@@ -72,14 +61,6 @@ function formatDateKey(dateKey: string): string {
     day: "numeric",
     timeZone: "UTC",
   });
-}
-
-function formatDuration(seconds: number | null): string {
-  if (seconds == null || seconds <= 0) return "";
-  const mins = Math.round(seconds / 60);
-  if (mins < 60) return `${mins} min`;
-  const hours = Math.floor(mins / 60);
-  return `${hours}h ${mins % 60}m`;
 }
 
 function garminLabel(day: GodDay): string {
@@ -100,17 +81,12 @@ export default function AthletePlanPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
-  const [view, setView] = useState<"plan" | "activities">("plan");
+  const [view, setView] = useState<"plan" | "execution">("plan");
   const [workoutFocus, setWorkoutFocus] = useState<{
     key: string;
     plannedWorkoutId: string;
     editing: boolean;
   } | null>(null);
-  const [activities, setActivities] = useState<ActivityRow[] | null>(null);
-  const [completedDays, setCompletedDays] = useState<CompletedDay[]>([]);
-  const [activitiesError, setActivitiesError] = useState<string | null>(null);
-  const [activitiesLoading, setActivitiesLoading] = useState(false);
-
   const load = useCallback(async () => {
     if (!planId) return;
     setLoading(true);
@@ -132,41 +108,6 @@ export default function AthletePlanPage() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  useEffect(() => {
-    if (view !== "activities" || !planId) return;
-    let cancelled = false;
-    setActivitiesLoading(true);
-    setActivitiesError(null);
-    void (async () => {
-      try {
-        const res = await authFetch(
-          `/api/training/company-plans/${encodeURIComponent(planId)}/activities`,
-        );
-        const data = (await res.json()) as {
-          success?: boolean;
-          error?: string;
-          activities?: ActivityRow[];
-          completedDays?: CompletedDay[];
-        };
-        if (cancelled) return;
-        if (!res.ok || data.success === false) {
-          throw new Error(data.error || "Could not load activities");
-        }
-        setActivities(data.activities ?? []);
-        setCompletedDays(data.completedDays ?? []);
-      } catch (e) {
-        if (cancelled) return;
-        setActivities(null);
-        setActivitiesError(e instanceof Error ? e.message : "Could not load activities");
-      } finally {
-        if (!cancelled) setActivitiesLoading(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [view, planId]);
 
   function openWorkout(day: GodDay, editing: boolean) {
     if (!day.plannedWorkoutId) return;
@@ -328,22 +269,17 @@ export default function AthletePlanPage() {
             </button>
             <button
               type="button"
-              onClick={() => setView("activities")}
+              onClick={() => setView("execution")}
               className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-                view === "activities" ? "bg-gray-900 text-white" : "border border-gray-300 text-gray-800"
+                view === "execution" ? "bg-gray-900 text-white" : "border border-gray-300 text-gray-800"
               }`}
             >
-              See activities
+              Execution
             </button>
           </div>
 
-          {view === "activities" ? (
-            <ActivitiesPanel
-              loading={activitiesLoading}
-              error={activitiesError}
-              activities={activities}
-              completedDays={completedDays}
-            />
+          {view === "execution" ? (
+            <ExecutionWeekPanel planId={plan.id} />
           ) : plan.godWeeks == null ? (
             <p className="text-sm text-gray-500">This plan did not include workout days.</p>
           ) : weeks.length === 0 ? (
@@ -386,6 +322,12 @@ export default function AthletePlanPage() {
                               ) : null}
                               {day.scheduled ? (
                                 <p className="mt-1 text-xs text-gray-500">{garminLabel(day)}</p>
+                              ) : null}
+                              {day.scheduled ? executionStampLine(day) : null}
+                              {day.workoutId ? (
+                                <p className="mt-0.5 font-mono text-xs text-gray-400">
+                                  workoutId {day.workoutId.slice(0, 12)}…
+                                </p>
                               ) : null}
                             </div>
                             <div className="flex flex-wrap gap-2">
@@ -443,72 +385,6 @@ export default function AthletePlanPage() {
           )}
         </>
       ) : null}
-    </div>
-  );
-}
-
-function ActivitiesPanel({
-  loading,
-  error,
-  activities,
-  completedDays,
-}: {
-  loading: boolean;
-  error: string | null;
-  activities: ActivityRow[] | null;
-  completedDays: CompletedDay[];
-}) {
-  if (loading) return <p className="text-sm text-gray-500">Loading activities…</p>;
-  if (error) {
-    return <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>;
-  }
-  return (
-    <div className="space-y-4">
-      <section className="rounded-lg border border-gray-200 bg-white">
-        <h2 className="border-b border-gray-100 px-3 py-2 text-sm font-semibold text-gray-900">Activities</h2>
-        {activities && activities.length > 0 ? (
-          <ul>
-            {activities.map((row) => (
-              <li key={row.id} className="border-t border-gray-100 px-3 py-2 text-sm">
-                <p className="font-medium text-gray-900">{row.name}</p>
-                <p className="text-gray-600">
-                  {[
-                    row.startTime ? formatDateKey(row.startTime.slice(0, 10)) : null,
-                    row.miles != null ? `${row.miles} mi` : null,
-                    formatDuration(row.durationSeconds),
-                    row.activityType,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="px-3 py-3 text-sm text-gray-500">No activities yet.</p>
-        )}
-      </section>
-      <section className="rounded-lg border border-gray-200 bg-white">
-        <h2 className="border-b border-gray-100 px-3 py-2 text-sm font-semibold text-gray-900">
-          Completed plan days
-        </h2>
-        {completedDays.length > 0 ? (
-          <ul>
-            {completedDays.map((row) => (
-              <li key={row.id} className="border-t border-gray-100 px-3 py-2 text-sm">
-                <p className="font-medium text-gray-900">{row.title}</p>
-                <p className="text-gray-600">
-                  {[row.planDay ? formatDateKey(row.planDay) : null, row.workoutType, row.miles != null ? `${row.miles} mi` : null]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="px-3 py-3 text-sm text-gray-500">No completed plan days.</p>
-        )}
-      </section>
     </div>
   );
 }
