@@ -159,7 +159,7 @@ export default function AthletesPage() {
       <div>
         <h1 className="text-2xl font-semibold text-gray-900">Athletes</h1>
         <p className="mt-1 text-sm text-gray-600">
-          Open an athlete to see her plan, her activities, and change a day.
+          Open an athlete to see her plan, execution stamps, and change a day.
         </p>
       </div>
 
