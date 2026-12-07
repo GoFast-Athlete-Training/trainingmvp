@@ -9,6 +9,6 @@ export async function GET(request: NextRequest, { params }: Params) {
   const { id, workoutId } = await params;
   return proxyProdTrainingRoute(
     request,
-    `/api/training/company-plans/${encodeURIComponent(id)}/workouts/${encodeURIComponent(workoutId)}/execution`,
+    `/api/training/company-plans/${encodeURIComponent(id)}/workouts/${encodeURIComponent(workoutId)}`,
   );
 }

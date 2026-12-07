@@ -2,10 +2,8 @@
 
 import { authFetch } from "@/components/AppProviders";
 import AthleteBaselines from "@/components/training-manager/AthleteBaselines";
-import {
-  ExecutionWeekPanel,
-  executionStampLine,
-} from "@/components/training-manager/ExecutionWeekPanel";
+import { CoachPlanHubPanel } from "@/components/training-manager/CoachPlanHubPanel";
+import { executionStampLine } from "@/components/training-manager/ExecutionWeekPanel";
 import PlannedWorkoutPace from "@/components/training-manager/PlannedWorkoutPace";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -81,7 +79,7 @@ export default function AthletePlanPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
-  const [view, setView] = useState<"plan" | "execution">("plan");
+  const [view, setView] = useState<"plan" | "workouts">("plan");
   const [workoutFocus, setWorkoutFocus] = useState<{
     key: string;
     plannedWorkoutId: string;
@@ -269,17 +267,21 @@ export default function AthletePlanPage() {
             </button>
             <button
               type="button"
-              onClick={() => setView("execution")}
+              onClick={() => setView("workouts")}
               className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-                view === "execution" ? "bg-gray-900 text-white" : "border border-gray-300 text-gray-800"
+                view === "workouts" ? "bg-gray-900 text-white" : "border border-gray-300 text-gray-800"
               }`}
             >
-              Execution
+              Workouts
             </button>
           </div>
 
-          {view === "execution" ? (
-            <ExecutionWeekPanel planId={plan.id} />
+          {view === "workouts" ? (
+            <CoachPlanHubPanel
+              planId={plan.id}
+              planName={plan.name}
+              weeklyMileageTarget={plan.weeklyMileageTarget}
+            />
           ) : plan.godWeeks == null ? (
             <p className="text-sm text-gray-500">This plan did not include workout days.</p>
           ) : weeks.length === 0 ? (

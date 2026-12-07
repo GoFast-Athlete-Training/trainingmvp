@@ -1,14 +1,14 @@
 export const dynamic = "force-dynamic";
 
-import { proxyProdTrainingRoute } from "@/lib/training/proxy-prod-training-route";
-import { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 
-type Params = { params: Promise<{ id: string }> };
-
-export async function GET(request: NextRequest, { params }: Params) {
-  const { id } = await params;
-  return proxyProdTrainingRoute(
-    request,
-    `/api/training/company-plans/${encodeURIComponent(id)}/activities`,
+export async function GET() {
+  return NextResponse.json(
+    {
+      success: false,
+      error:
+        "Removed. Use GET /api/training/company-plans/{planId}/week and GET .../workouts/{workoutId}.",
+    },
+    { status: 410 },
   );
 }
