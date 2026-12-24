@@ -15,6 +15,10 @@ type PresetRow = {
   targetDistanceLabel: string | null;
   snapPeakLongRunMiles: number | null;
   snapPeakWeeklyMiles: number | null;
+  baseBuildPhasePreset?: { name: string } | null;
+  buildToPeakPhasePreset?: { name: string } | null;
+  taperPhasePreset?: { name: string } | null;
+  raceWeekPhasePreset?: { name: string } | null;
   buildPreset: { name: string } | null;
   taperPreset: { name: string } | null;
   raceWeekPreset: { title: string } | null;
@@ -104,7 +108,8 @@ export default function PresetsListPage() {
         <div>
           <h1 className="text-2xl font-bold">Plan presets</h1>
           <p className="text-sm text-gray-600">
-            Full plan templates — core details plus build, taper, and race week.
+            Miles and phase pointers live here — each phase links a phase preset (rotations in
+            Phase presets).
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

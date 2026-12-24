@@ -6,6 +6,7 @@ import {
   PhaseRotationBolts,
   type PhaseRotationIds,
 } from "@/components/training-manager/PhaseRotationBolts";
+import PhasePresetPatchCsvDialog from "@/components/training-manager/PhasePresetPatchCsvDialog";
 import { useCallback, useEffect, useState } from "react";
 
 type PhasePreset = {
@@ -30,6 +31,7 @@ export default function PhasePresetEditorPage({ params }: { params: Promise<{ id
   });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [patchOpen, setPatchOpen] = useState(false);
 
   useEffect(() => {
     void params.then((p) => setId(p.id));
@@ -84,12 +86,31 @@ export default function PhasePresetEditorPage({ params }: { params: Promise<{ id
       <Link href="/dashboard/phase-presets" className="text-sm text-sky-700 hover:underline">
         ← Phase presets
       </Link>
-      <div>
-        <h1 className="text-2xl font-bold">{name.trim() || "Phase preset"}</h1>
-        <p className="mt-1 text-sm text-gray-600">
-          Name, description, and one rotation for each slot. A slot can stay empty.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{name.trim() || "Phase preset"}</h1>
+          <p className="mt-1 text-sm text-gray-600">
+            Name, description, and one rotation for each slot. A slot can stay empty.
+          </p>
+        </div>
+        {id ? (
+          <button
+            type="button"
+            onClick={() => setPatchOpen(true)}
+            className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-800 hover:bg-gray-50"
+          >
+            Patch from CSV
+          </button>
+        ) : null}
       </div>
+      {id ? (
+        <PhasePresetPatchCsvDialog
+          open={patchOpen}
+          onClose={() => setPatchOpen(false)}
+          phaseId={id}
+          onApplied={() => void load()}
+        />
+      ) : null}
       <label className="block text-sm">
         <span className="text-gray-600">Name</span>
         <input

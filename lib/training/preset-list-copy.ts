@@ -26,6 +26,10 @@ export function presetListMetaParts(input: {
   targetDistanceLabel: string | null;
   snapPeakLongRunMiles: number | null;
   snapPeakWeeklyMiles: number | null;
+  baseBuildPhasePreset?: { name: string } | null;
+  buildToPeakPhasePreset?: { name: string } | null;
+  taperPhasePreset?: { name: string } | null;
+  raceWeekPhasePreset?: { name: string } | null;
   buildPreset: { name: string } | null;
   taperPreset: { name: string } | null;
   raceWeekPreset: { title: string } | null;
@@ -40,26 +44,29 @@ export function presetListMetaParts(input: {
   );
   if (peaks) parts.push(peaks);
   else {
-    const pending = peakMileagePendingHint(Boolean(input.buildPreset));
+    const pending = peakMileagePendingHint(
+      Boolean(input.buildToPeakPhasePreset || input.buildPreset),
+    );
     if (pending) parts.push(pending);
   }
-  if (
-    input.buildPreset?.name &&
-    !isGenericPhaseName(input.buildPreset.name, "Build")
-  ) {
-    parts.push(`Build: ${input.buildPreset.name}`);
+
+  const buildName =
+    input.buildToPeakPhasePreset?.name?.trim() || input.buildPreset?.name?.trim() || "";
+  if (buildName && !isGenericPhaseName(buildName, "Build")) {
+    parts.push(`Build: ${buildName}`);
   }
-  if (
-    input.taperPreset?.name &&
-    !isGenericPhaseName(input.taperPreset.name, "Taper")
-  ) {
-    parts.push(`Taper: ${input.taperPreset.name}`);
+  const baseName = input.baseBuildPhasePreset?.name?.trim() || "";
+  if (baseName && !isGenericPhaseName(baseName, "Base build")) {
+    parts.push(`Base: ${baseName}`);
   }
-  if (
-    input.raceWeekPreset?.title &&
-    !isGenericPhaseName(input.raceWeekPreset.title, "Race week")
-  ) {
-    parts.push(`Race week: ${input.raceWeekPreset.title}`);
+  const taperName = input.taperPhasePreset?.name?.trim() || input.taperPreset?.name?.trim() || "";
+  if (taperName && !isGenericPhaseName(taperName, "Taper")) {
+    parts.push(`Taper: ${taperName}`);
+  }
+  const raceName =
+    input.raceWeekPhasePreset?.name?.trim() || input.raceWeekPreset?.title?.trim() || "";
+  if (raceName && !isGenericPhaseName(raceName, "Race week")) {
+    parts.push(`Race week: ${raceName}`);
   }
   return parts;
 }

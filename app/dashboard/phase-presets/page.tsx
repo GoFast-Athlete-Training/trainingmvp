@@ -79,8 +79,13 @@ export default function PhasePresetsPage() {
         <div>
           <h1 className="text-2xl font-bold">Phase presets</h1>
           <p className="mt-1 max-w-xl text-sm text-gray-600">
-            A phase preset is a name, a description, and up to four rotations: long run, easy, tempo, and intervals.
-            A training preset picks one of these for each phase. The same preset can be picked more than once.
+            A phase preset is a name, a description, and up to four rotations: long run, easy, tempo, and
+            intervals. Plan presets link four phase presets (base, build, taper, race week). Bulk shape
+            edits also flow through{" "}
+            <Link href="/dashboard/presets/ingest" className="font-medium text-sky-700 hover:underline">
+              Import presets
+            </Link>{" "}
+            or plan Patch from CSV.
           </p>
         </div>
         <button
