@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { Boxes, Layers, ListTree, Repeat, Sparkles, UserRound, Users } from "lucide-react";
+import { Boxes, Layers, ListTree, Sparkles, UserRound, Users } from "lucide-react";
 
 const PHASE_HREF = "/dashboard/phase-presets";
 
@@ -19,8 +19,6 @@ export default function TrainingManagerSidebar() {
   const presetsActive =
     pathname === "/dashboard/presets" || pathname.startsWith("/dashboard/presets/");
   const phaseActive = pathname === PHASE_HREF || pathname.startsWith(`${PHASE_HREF}/`);
-  const runTypeActive =
-    pathname === "/dashboard/long-run-config" || pathname.startsWith("/dashboard/long-run-config/");
   const athleteSubmissionsActive =
     pathname === "/dashboard/athlete-submissions" ||
     pathname.startsWith("/dashboard/athlete-submissions/");

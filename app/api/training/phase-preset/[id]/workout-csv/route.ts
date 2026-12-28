@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { proxyProdTrainingRoute } from "@/lib/training/prod-preset-staff-proxy";
+import { proxyProdTrainingRoute } from "@/lib/training/proxy-prod-training-route";
 
 type Params = { params: Promise<{ id: string }> };
 
