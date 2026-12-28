@@ -22,7 +22,8 @@ const WORKOUT_TYPES = ["LongRun", "Easy", "Tempo", "Intervals", "Race"] as const
 
 type ListItem = CatalogueListRow & {
   id: string;
-  name: string;
+  title: string;
+  name?: string;
   slug: string | null;
   workoutType: string;
   description: string | null;
@@ -84,7 +85,7 @@ export default function CatalogueListPage() {
     setAiPrefill({
       workoutType: typeParam,
       paceAnchor: "currentBuildup",
-      ...(typeParam === "Easy" ? { name: "Easy Run" } : {}),
+      ...(typeParam === "Easy" ? { title: "Easy Run" } : {}),
     });
     setPrefillNotice(
       `Workout type pre-filled (${typeParam}). Add details, save, then pick it in your rotation.`,
@@ -111,7 +112,7 @@ export default function CatalogueListPage() {
     return items.filter((it) => {
       if (filterType && it.workoutType !== filterType) return false;
       if (!q) return true;
-      const hay = `${it.name} ${it.slug ?? ""} ${it.description ?? ""}`.toLowerCase();
+      const hay = `${it.title || it.name || ""} ${it.slug ?? ""} ${it.description ?? ""}`.toLowerCase();
       return hay.includes(q);
     });
   }, [items, filterType, filterQuery]);
@@ -283,7 +284,7 @@ export default function CatalogueListPage() {
                   <table className="min-w-full text-sm">
                     <thead>
                       <tr className="bg-gray-50 text-left">
-                        <th className="p-2">Name</th>
+                        <th className="p-2">Title</th>
                         <th className="p-2">Slug</th>
                         <th className="p-2">Sub-type</th>
                         <th className="p-2">Pace</th>
@@ -295,7 +296,7 @@ export default function CatalogueListPage() {
                     <tbody>
                       {list.map((it) => (
                         <tr key={it.id} className="border-t border-gray-100">
-                          <td className="p-2 font-medium">{it.name}</td>
+                          <td className="p-2 font-medium">{it.title || it.name}</td>
                           <td className="p-2 font-mono text-xs text-gray-600">{it.slug ?? "—"}</td>
                           <td className="p-2 text-gray-600">{it.runSubType ? String(it.runSubType) : "—"}</td>
                           <td className="p-2">{paceCell(it)}</td>

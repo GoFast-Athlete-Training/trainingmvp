@@ -20,14 +20,10 @@ type WorkoutType = "Easy" | "Tempo" | "Intervals" | "LongRun";
 
 type CatalogueItem = {
   id: string;
-  name: string;
+  title?: string;
+  name?: string;
   workoutType: string;
-  warmupMiles?: number | null;
-  cooldownMiles?: number | null;
-  workBaseMiles?: number | null;
-  workBaseReps?: number | null;
-  workBaseRepMeters?: number | null;
-  segmentPaceDist?: unknown;
+  workoutBody?: unknown;
 };
 
 function typeLabel(workoutType: string): string {
@@ -253,7 +249,7 @@ export function DayChangeBuilder({
                   onClick={() => void pickCard(item)}
                   className="max-w-[min(100%,280px)] rounded-lg border border-gray-200 bg-white px-3 py-2 text-left text-sm hover:border-orange-300 hover:bg-orange-50/40 disabled:opacity-50"
                 >
-                  <span className="block font-semibold text-gray-900">{item.name}</span>
+                  <span className="block font-semibold text-gray-900">{item.title || item.name}</span>
                   {cardMiles(item) ? (
                     <span className="mt-0.5 block text-xs text-gray-600">{cardMiles(item)}</span>
                   ) : null}

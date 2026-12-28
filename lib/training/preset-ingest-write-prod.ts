@@ -1,19 +1,30 @@
-import { applyPhaseShapeFields } from "@/lib/training/apply-phase-shape";
-import { findPersonaBySlug } from "@/lib/training/plan-catalog-lookup";
+import { findGoalBySlug, findPersonaBySlug } from "@/lib/training/plan-catalog-lookup";
+import { findPhasePresetBySlug } from "@/lib/training/find-phase-preset-by-slug";
 import { forwardProdPresetStaffRequest } from "@/lib/training/prod-preset-staff-proxy";
 import type { PresetIngestRowInput } from "@/lib/training/preset-ingest-canon";
 import { normalizeTargetDistance } from "@/lib/training/preset-ingest-canon";
-import { parseRaceWeekDayMilesCell, PHASE_NAME_FIELDS, PHASE_SLOT_FIELDS } from "@/lib/training/preset-shape-columns";
+import { parseRaceWeekDayMilesCell, PHASE_ROLES } from "@/lib/training/preset-shape-columns";
 
-function phaseFieldMap(row: PresetIngestRowInput): Map<string, string> {
-  const fields = new Map<string, string>();
-  const read = (field: string) => {
-    const value = row[field as keyof PresetIngestRowInput];
-    return value == null ? "" : String(value);
-  };
-  for (const field of PHASE_NAME_FIELDS) fields.set(field, read(field));
-  for (const field of PHASE_SLOT_FIELDS) fields.set(field, read(field));
-  return fields;
+async function resolvePhasePointers(
+  row: PresetIngestRowInput,
+  prodStaff: { authorization: string; staffId: string },
+): Promise<{ pointers: Record<string, string | null>; errors: string[] }> {
+  const pointers: Record<string, string | null> = {};
+  const errors: string[] = [];
+  for (const role of PHASE_ROLES) {
+    const slug = String(row[role.slugField] ?? "").trim();
+    if (!slug) {
+      pointers[role.pointer] = null;
+      continue;
+    }
+    const phase = await findPhasePresetBySlug(slug, prodStaff);
+    if (!phase) {
+      errors.push(`No phase preset for slug “${slug}”`);
+      continue;
+    }
+    pointers[role.pointer] = phase.id;
+  }
+  return { pointers, errors };
 }
 
 export async function importPresetIngestRowToProd(opts: {
@@ -22,7 +33,7 @@ export async function importPresetIngestRowToProd(opts: {
   staffId: string;
 }): Promise<{ ok: true; presetId: string } | { ok: false; error: string; status?: number }> {
   const prodStaff = { authorization: opts.authorization, staffId: opts.staffId };
-  const dist = normalizeTargetDistance(opts.row.targetDistance);
+  const dist = normalizeTargetDistance(opts.row.targetDistanceLabel);
   if (dist.error) {
     return { ok: false, error: dist.error };
   }
@@ -39,15 +50,26 @@ export async function importPresetIngestRowToProd(opts: {
     }
   }
 
+  let goalId: string | null = null;
+  if (opts.row.goalSlug.trim()) {
+    const goal = await findGoalBySlug(opts.row.goalSlug, prodStaff);
+    goalId = goal?.id ?? null;
+    if (!goalId) {
+      return {
+        ok: false,
+        error: `No goal found for slug “${opts.row.goalSlug.trim()}”.`,
+      };
+    }
+  }
+
   const dayMiles = parseRaceWeekDayMilesCell(opts.row.raceWeekDayMiles);
   if ("error" in dayMiles) {
     return { ok: false, error: dayMiles.error };
   }
 
-  const phaseFields = phaseFieldMap(opts.row);
-  const phaseCheck = await applyPhaseShapeFields({ fields: phaseFields, dryRun: true, prodStaff });
-  if (phaseCheck.errors.length > 0) {
-    return { ok: false, error: phaseCheck.errors.join("; ") };
+  const phases = await resolvePhasePointers(opts.row, prodStaff);
+  if (phases.errors.length > 0) {
+    return { ok: false, error: phases.errors.join("; ") };
   }
 
   const title = opts.row.title.trim();
@@ -56,7 +78,7 @@ export async function importPresetIngestRowToProd(opts: {
     staffId: opts.staffId,
     path: "/api/training/plan-preset",
     method: "POST",
-    body: { title },
+    body: { title, slug: opts.row.slug.trim() || undefined },
   });
 
   const createJson = (await createRes.json().catch(() => ({}))) as {
@@ -73,23 +95,21 @@ export async function importPresetIngestRowToProd(opts: {
   }
 
   const presetId = createJson.preset.id;
-
-  const applied = await applyPhaseShapeFields({ fields: phaseFields, prodStaff });
-  if (applied.errors.length > 0) {
-    return { ok: false, error: applied.errors.join("; ") };
-  }
-
   const minWeeklyMiles = Math.round(opts.row.minWeeklyMiles!);
   const maxWeeklyMiles = Math.round(opts.row.maxWeeklyMiles!);
   const nudge = Math.round(opts.row.paceNudgeSecPerMile ?? 0);
 
   const patchBody: Record<string, unknown> = {
     title,
-    description: "",
+    description: opts.row.description,
+    publicDescription: opts.row.publicDescription,
     targetDistanceLabel: dist.value || null,
     minWeeklyMiles,
     maxWeeklyMiles,
     personaId,
+    goalId,
+    coachIntent: opts.row.coachIntent || null,
+    objectiveOfPlan: opts.row.objectiveOfPlan || null,
     paceNudgeSecPerMile: Number.isFinite(nudge) ? Math.max(-180, Math.min(180, nudge)) : 0,
     entryLongRunMiles: opts.row.entryLongRunMiles,
     peakLongRunMiles: opts.row.peakLongRunMiles,
@@ -110,10 +130,10 @@ export async function importPresetIngestRowToProd(opts: {
     taperWeek2TotalMiles: opts.row.taperWeek2TotalMiles,
     taperWeek2LongRunMiles: opts.row.taperWeek2LongRunMiles,
     raceWeekDayMiles: dayMiles.length > 0 ? dayMiles : null,
-    baseBuildPhasePresetId: applied.pointers.baseBuildPhasePresetId ?? null,
-    buildToPeakPhasePresetId: applied.pointers.buildToPeakPhasePresetId ?? null,
-    taperPhasePresetId: applied.pointers.taperPhasePresetId ?? null,
-    raceWeekPhasePresetId: applied.pointers.raceWeekPhasePresetId ?? null,
+    tempoIdealDow: opts.row.tempoIdealDow,
+    intervalIdealDow: opts.row.intervalIdealDow,
+    longRunDefaultDow: opts.row.longRunDefaultDow,
+    ...phases.pointers,
   };
 
   const patchRes = await forwardProdPresetStaffRequest({

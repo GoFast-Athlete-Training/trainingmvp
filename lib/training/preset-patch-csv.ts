@@ -1,21 +1,18 @@
-import { applyPhaseShapeFields, type ProdStaffCredentials } from "@/lib/training/apply-phase-shape";
+import type { ProdStaffCredentials } from "@/lib/training/apply-phase-shape";
+import { findPhasePresetBySlug } from "@/lib/training/find-phase-preset-by-slug";
 import { findGoalBySlug, findPersonaBySlug } from "@/lib/training/plan-catalog-lookup";
-import { normalizeSlug } from "@/lib/training/plan-entity-slugs";
 import { loadPresetValidateRow, type PresetValidateRow } from "@/lib/training/preset-validate-load";
 import { forwardProdPresetStaffRequest } from "@/lib/training/prod-preset-staff-proxy";
 import { runOpenAiJsonAgent } from "@/lib/training/openai-json";
 import { TARGET_DISTANCE_OPTIONS } from "@/lib/training/race-distance-presets";
+import { PRESET_DOW_FIELDS } from "@/lib/training/preset-ingest-canon";
 import {
   formatRaceWeekDayMiles,
-  isPhaseNameField,
-  isPhaseShapeField,
-  isPhaseSlotField,
+  isPhaseSlugField,
   parseRaceWeekDayMilesCell,
-  PHASE_NAME_FIELDS,
   PHASE_ROLES,
-  PHASE_SLOT_FIELDS,
+  PHASE_SLUG_FIELDS,
   PRESET_MILE_FIELDS,
-  SLOT_KINDS,
 } from "@/lib/training/preset-shape-columns";
 
 export const PRESET_PATCH_WRITABLE_FIELDS = [
@@ -24,8 +21,8 @@ export const PRESET_PATCH_WRITABLE_FIELDS = [
   "publicDescription",
   "targetDistanceLabel",
   ...PRESET_MILE_FIELDS,
-  ...PHASE_NAME_FIELDS,
-  ...PHASE_SLOT_FIELDS,
+  ...PRESET_DOW_FIELDS,
+  ...PHASE_SLUG_FIELDS,
   "personaSlug",
   "goalSlug",
   "coachIntent",
@@ -72,21 +69,8 @@ function phaseForPointer(row: PresetValidateRow, pointer: (typeof PHASE_ROLES)[n
 }
 
 function fieldValueFromRow(row: PresetValidateRow, field: PresetPatchField): string {
-  const role = PHASE_ROLES.find((item) => item.nameField === field);
-  if (role) return phaseForPointer(row, role.pointer)?.name ?? "";
-
-  const slotRole = PHASE_ROLES.find((item) =>
-    SLOT_KINDS.some((slot) => `${item.key}${slot.suffix}` === field),
-  );
-  if (slotRole) {
-    const slot = SLOT_KINDS.find((item) => `${slotRole.key}${item.suffix}` === field);
-    const phase = phaseForPointer(row, slotRole.pointer);
-    if (!phase || !slot) return "";
-    if (slot.kind === "longRun") return phase.longRunConfig?.name ?? "";
-    if (slot.kind === "easy") return phase.easyConfig?.name ?? "";
-    if (slot.kind === "tempo") return phase.tempoConfig?.name ?? "";
-    return phase.intervalsConfig?.name ?? "";
-  }
+  const role = PHASE_ROLES.find((item) => item.slugField === field);
+  if (role) return phaseForPointer(row, role.pointer)?.slug ?? "";
 
   switch (field) {
     case "title":
@@ -133,6 +117,12 @@ function fieldValueFromRow(row: PresetValidateRow, field: PresetPatchField): str
       return formatRaceWeekDayMiles(row.raceWeekDayMiles);
     case "paceNudgeSecPerMile":
       return numField(row.paceNudgeSecPerMile ?? 0);
+    case "tempoIdealDow":
+      return numField(row.tempoIdealDow as number | null | undefined);
+    case "intervalIdealDow":
+      return numField(row.intervalIdealDow as number | null | undefined);
+    case "longRunDefaultDow":
+      return numField(row.longRunDefaultDow as number | null | undefined);
     case "personaSlug":
       return typeof row.persona?.slug === "string" ? row.persona.slug : "";
     case "goalSlug":
@@ -243,7 +233,7 @@ export async function parsePresetPatchPaste(opts: {
 Output JSON: { "rows": [ { "field": string, "value": string } ] }
 field must be one of: ${PRESET_PATCH_WRITABLE_FIELDS.join(", ")}
 Only include fields that should change. Use empty string for value when the note says to keep on file.
-An empty phase name unlinks that phase. An empty phase slot leaves that slot empty. Slot values are rotation names, and the same phase name may be repeated.
+An empty phase slug unlinks that phase. Phase values are existing phase preset slugs. The same phase slug may be repeated.
 Never output slug or matchKey as a field.`;
 
   const user = `Current preset packet:\n${opts.snapshotPacket}\n\n---\nLLM validation reply:\n${trimmed}`;
@@ -290,7 +280,7 @@ export async function previewPresetPatch(
       continue;
     }
     const key = canonical as PresetPatchField;
-    const clearsWhenBlank = isPhaseSlotField(key) || isPhaseNameField(key) || key === "raceWeekDayMiles";
+    const clearsWhenBlank = isPhaseSlugField(key) || key === "raceWeekDayMiles";
     if (value === "" && !clearsWhenBlank) {
       unchanged.push(key);
       continue;
@@ -332,23 +322,12 @@ export async function previewPresetPatch(
     if ("error" in parsed) errors.push(parsed.error);
   }
 
-  const phaseFields = new Map<string, string>();
-  for (const [field, value] of pending) {
-    if (isPhaseShapeField(field)) phaseFields.set(field, value);
-  }
-  if (phaseFields.size > 0) {
-    const phaseCheck = await applyPhaseShapeFields({
-      fields: phaseFields,
-      currentPointers: {
-        baseBuildPhasePresetId: (row.baseBuildPhasePresetId as string | null) ?? null,
-        buildToPeakPhasePresetId: (row.buildToPeakPhasePresetId as string | null) ?? null,
-        taperPhasePresetId: (row.taperPhasePresetId as string | null) ?? null,
-        raceWeekPhasePresetId: (row.raceWeekPhasePresetId as string | null) ?? null,
-      },
-      dryRun: true,
-      prodStaff,
-    });
-    errors.push(...phaseCheck.errors);
+  for (const role of PHASE_ROLES) {
+    if (!pending.has(role.slugField)) continue;
+    const slug = pending.get(role.slugField)!.trim();
+    if (!slug) continue;
+    const phase = await findPhasePresetBySlug(slug, prodStaff);
+    if (!phase) errors.push(`No phase preset for slug “${slug}”`);
   }
 
   return {
@@ -411,10 +390,7 @@ export async function applyPresetPatch(opts: {
 
   const planData: Record<string, unknown> = {};
   if (valueByField.has("title")) {
-    const title = valueByField.get("title")!.trim();
-    planData.title = title;
-    const nextSlug = normalizeSlug(title).slice(0, 80);
-    if (nextSlug) planData.slug = nextSlug;
+    planData.title = valueByField.get("title")!.trim();
   }
   if (valueByField.has("description")) planData.description = valueByField.get("description");
   if (valueByField.has("publicDescription"))
@@ -472,28 +448,26 @@ export async function applyPresetPatch(opts: {
   if (valueByField.has("coachIntent")) planData.coachIntent = valueByField.get("coachIntent") || null;
   if (valueByField.has("objectiveOfPlan"))
     planData.objectiveOfPlan = valueByField.get("objectiveOfPlan") || null;
+  for (const field of PRESET_DOW_FIELDS) {
+    if (!valueByField.has(field)) continue;
+    const n = Math.round(Number(valueByField.get(field)));
+    if (Number.isFinite(n) && n >= 1 && n <= 7) planData[field] = n;
+  }
   if (personaId !== undefined) planData.personaId = personaId;
   if (goalId !== undefined) planData.goalId = goalId;
 
-  const phaseFields = new Map<string, string>();
-  for (const [field, value] of valueByField) {
-    if (isPhaseShapeField(field)) phaseFields.set(field, value);
-  }
-  if (phaseFields.size > 0) {
-    const applied = await applyPhaseShapeFields({
-      fields: phaseFields,
-      currentPointers: {
-        baseBuildPhasePresetId: (row.baseBuildPhasePresetId as string | null) ?? null,
-        buildToPeakPhasePresetId: (row.buildToPeakPhasePresetId as string | null) ?? null,
-        taperPhasePresetId: (row.taperPhasePresetId as string | null) ?? null,
-        raceWeekPhasePresetId: (row.raceWeekPhasePresetId as string | null) ?? null,
-      },
-      prodStaff,
-    });
-    if (applied.errors.length > 0) {
-      return { ok: false, error: applied.errors.join("; "), preview };
+  for (const role of PHASE_ROLES) {
+    if (!valueByField.has(role.slugField)) continue;
+    const slug = valueByField.get(role.slugField)!.trim();
+    if (!slug) {
+      planData[role.pointer] = null;
+      continue;
     }
-    Object.assign(planData, applied.pointers);
+    const phase = await findPhasePresetBySlug(slug, prodStaff);
+    if (!phase) {
+      return { ok: false, error: `No phase preset for slug “${slug}”`, preview };
+    }
+    planData[role.pointer] = phase.id;
   }
 
   const patchRes = await forwardProdPresetStaffRequest({

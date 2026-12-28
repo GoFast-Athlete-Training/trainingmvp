@@ -22,7 +22,7 @@ export function CataloguePasteIngestPanel({
   parsedReady,
   onStartOver,
   placeholder = 'e.g. "Tempo run. 1 mile easy warmup, 2 miles at marathon pace + 30 sec/mi, 1 mile cooldown. Build phase."',
-  hint = "You already have workout text — AI parses it into structured catalogue fields. Review and save.",
+  hint = "Paste workout text. AI returns a workout title and named body steps. Review and save.",
 }: Props) {
   return (
     <div className="mb-6 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">

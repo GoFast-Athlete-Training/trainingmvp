@@ -2,28 +2,16 @@
 
 import Link from "next/link";
 import { authFetch } from "@/components/AppProviders";
+import { PhasePresetCatalogCsvOps } from "@/components/training-manager/PhasePresetCatalogCsvOps";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 type PhaseRow = {
   id: string;
+  slug?: string;
   name: string;
   description: string | null;
-  longRunConfigId: string | null;
-  easyConfigId: string | null;
-  tempoConfigId: string | null;
-  intervalsConfigId: string | null;
 };
-
-function slotLine(row: PhaseRow) {
-  const slots = [
-    row.longRunConfigId ? "long run" : null,
-    row.easyConfigId ? "easy" : null,
-    row.tempoConfigId ? "tempo" : null,
-    row.intervalsConfigId ? "intervals" : null,
-  ].filter(Boolean);
-  return slots.length ? slots.join(", ") : "No slots yet";
-}
 
 export default function PhasePresetsPage() {
   const router = useRouter();
@@ -79,13 +67,13 @@ export default function PhasePresetsPage() {
         <div>
           <h1 className="text-2xl font-bold">Phase presets</h1>
           <p className="mt-1 max-w-xl text-sm text-gray-600">
-            A phase preset is a name, a description, and up to four rotations: long run, easy, tempo, and
-            intervals. Plan presets link four phase presets (base, build, taper, race week). Bulk shape
-            edits also flow through{" "}
+            Each phase preset is a durable slug, name, description, and ordered catalogue workouts. Plan
+            presets link four phase slugs (base, build, taper, race week). Use Catalogue CSV on a phase to
+            bulk-map workout slugs, or plan{" "}
             <Link href="/dashboard/presets/ingest" className="font-medium text-sky-700 hover:underline">
               Import presets
             </Link>{" "}
-            or plan Patch from CSV.
+            for plan meta.
           </p>
         </div>
         <button
@@ -97,15 +85,16 @@ export default function PhasePresetsPage() {
           {creating ? "Creating…" : "New phase preset"}
         </button>
       </div>
+      <PhasePresetCatalogCsvOps onChanged={() => void load()} />
       <ul className="divide-y rounded-xl border border-gray-200 bg-white">
         {rows.map((row) => (
           <li key={row.id} className="flex items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0">
               <p className="font-medium text-gray-900">{row.name}</p>
+              {row.slug ? <p className="mt-0.5 font-mono text-xs text-gray-500">{row.slug}</p> : null}
               {row.description ? (
                 <p className="mt-0.5 text-sm text-gray-600">{row.description}</p>
               ) : null}
-              <p className="mt-0.5 text-xs text-gray-500">{slotLine(row)}</p>
             </div>
             <div className="flex shrink-0 items-center gap-3">
               <Link

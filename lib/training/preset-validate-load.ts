@@ -2,6 +2,7 @@ import { forwardProdPresetStaffRequest } from "@/lib/training/prod-preset-staff-
 import { parseRaceWeekSlots } from "@/lib/training/race-week-slots";
 
 export type PhasePresetValidateSlice = {
+  slug?: string;
   name?: string;
   longRunConfig?: { name?: string } | null;
   easyConfig?: { name?: string } | null;

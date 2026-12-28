@@ -2,36 +2,39 @@
 
 import Link from "next/link";
 import { authFetch } from "@/components/AppProviders";
-import {
-  PhaseRotationBolts,
-  type PhaseRotationIds,
-} from "@/components/training-manager/PhaseRotationBolts";
 import PhasePresetPatchCsvDialog from "@/components/training-manager/PhasePresetPatchCsvDialog";
-import { useCallback, useEffect, useState } from "react";
+import {
+  PhasePresetCatalogueWorkouts,
+  type PhaseWorkoutRow,
+} from "@/components/training-manager/PhasePresetCatalogueWorkouts";
+import PhasePresetWorkoutCsvDialog from "@/components/training-manager/PhasePresetWorkoutCsvDialog";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type PhasePreset = {
   id: string;
+  slug?: string;
   name: string;
   description: string | null;
-  longRunConfigId: string | null;
-  easyConfigId: string | null;
-  tempoConfigId: string | null;
-  intervalsConfigId: string | null;
+  workouts?: {
+    runType: string;
+    sortOrder: number;
+    catalogueWorkoutId: string;
+    slug: string | null;
+    name: string;
+  }[];
 };
 
 export default function PhasePresetEditorPage({ params }: { params: Promise<{ id: string }> }) {
   const [id, setId] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
-  const [rotations, setRotations] = useState<PhaseRotationIds>({
-    longRunConfigId: "",
-    easyConfigId: "",
-    tempoConfigId: "",
-    intervalsConfigId: "",
-  });
+  const [workouts, setWorkouts] = useState<PhaseWorkoutRow[]>([]);
+  const workoutsRef = useRef<PhaseWorkoutRow[]>([]);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [patchOpen, setPatchOpen] = useState(false);
+  const [workoutCsvOpen, setWorkoutCsvOpen] = useState(false);
 
   useEffect(() => {
     void params.then((p) => setId(p.id));
@@ -44,18 +47,26 @@ export default function PhasePresetEditorPage({ params }: { params: Promise<{ id
     const row = data.phasePreset;
     if (!row) return;
     setName(row.name);
+    setSlug(row.slug ?? "");
     setDescription(row.description ?? "");
-    setRotations({
-      longRunConfigId: row.longRunConfigId ?? "",
-      easyConfigId: row.easyConfigId ?? "",
-      tempoConfigId: row.tempoConfigId ?? "",
-      intervalsConfigId: row.intervalsConfigId ?? "",
-    });
+    const mapped =
+      row.workouts?.map((w) => ({
+        runType: w.runType as PhaseWorkoutRow["runType"],
+        sortOrder: w.sortOrder,
+        catalogueWorkoutId: w.catalogueWorkoutId,
+      })) ?? [];
+    setWorkouts(mapped);
+    workoutsRef.current = mapped;
   }, [id]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const onWorkoutsChange = useCallback((next: PhaseWorkoutRow[]) => {
+    workoutsRef.current = next;
+    setWorkouts(next);
+  }, []);
 
   async function save() {
     if (!id) return;
@@ -68,14 +79,16 @@ export default function PhasePresetEditorPage({ params }: { params: Promise<{ id
         body: JSON.stringify({
           name: name.trim() || "Phase",
           description: description.trim() || null,
-          longRunConfigId: rotations.longRunConfigId || null,
-          easyConfigId: rotations.easyConfigId || null,
-          tempoConfigId: rotations.tempoConfigId || null,
-          intervalsConfigId: rotations.intervalsConfigId || null,
+          workouts: workoutsRef.current,
         }),
       });
-      const data = (await res.json()) as { error?: string };
-      setMessage(res.ok ? "Saved" : data.error || `Save failed (${res.status})`);
+      const data = (await res.json()) as { error?: string; errors?: string[] };
+      if (!res.ok) {
+        setMessage(data.error || data.errors?.join("; ") || `Save failed (${res.status})`);
+        return;
+      }
+      setMessage("Saved");
+      await load();
     } finally {
       setSaving(false);
     }
@@ -89,27 +102,45 @@ export default function PhasePresetEditorPage({ params }: { params: Promise<{ id
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{name.trim() || "Phase preset"}</h1>
+          {slug ? <p className="mt-1 font-mono text-xs text-gray-500">{slug}</p> : null}
           <p className="mt-1 text-sm text-gray-600">
-            Name, description, and one rotation for each slot. A slot can stay empty.
+            Name, description, and ordered catalogue workouts per run type. Plan CSV links this phase by slug.
           </p>
         </div>
         {id ? (
-          <button
-            type="button"
-            onClick={() => setPatchOpen(true)}
-            className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-800 hover:bg-gray-50"
-          >
-            Patch from CSV
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setWorkoutCsvOpen(true)}
+              className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-800 hover:bg-gray-50"
+            >
+              Catalogue CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => setPatchOpen(true)}
+              className="rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-800 hover:bg-gray-50"
+            >
+              Patch metadata CSV
+            </button>
+          </div>
         ) : null}
       </div>
       {id ? (
-        <PhasePresetPatchCsvDialog
-          open={patchOpen}
-          onClose={() => setPatchOpen(false)}
-          phaseId={id}
-          onApplied={() => void load()}
-        />
+        <>
+          <PhasePresetWorkoutCsvDialog
+            open={workoutCsvOpen}
+            onClose={() => setWorkoutCsvOpen(false)}
+            phaseId={id}
+            onApplied={() => void load()}
+          />
+          <PhasePresetPatchCsvDialog
+            open={patchOpen}
+            onClose={() => setPatchOpen(false)}
+            phaseId={id}
+            onApplied={() => void load()}
+          />
+        </>
       ) : null}
       <label className="block text-sm">
         <span className="text-gray-600">Name</span>
@@ -128,7 +159,7 @@ export default function PhasePresetEditorPage({ params }: { params: Promise<{ id
           onChange={(e) => setDescription(e.target.value)}
         />
       </label>
-      <PhaseRotationBolts value={rotations} onChange={setRotations} />
+      <PhasePresetCatalogueWorkouts initialWorkouts={workouts} onChange={onWorkoutsChange} />
       <div className="flex items-center gap-3">
         <button
           type="button"
@@ -140,13 +171,6 @@ export default function PhasePresetEditorPage({ params }: { params: Promise<{ id
         </button>
         {message ? <p className="text-sm text-gray-600">{message}</p> : null}
       </div>
-      <p className="text-sm text-gray-500">
-        Workouts inside a slot live in the{" "}
-        <Link href="/dashboard/catalogue" className="font-medium text-sky-700 hover:underline">
-          workout catalogue
-        </Link>
-        , opened from Run Type Config.
-      </p>
     </div>
   );
 }

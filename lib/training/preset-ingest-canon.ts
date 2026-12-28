@@ -1,19 +1,30 @@
 import { TARGET_DISTANCE_OPTIONS } from "@/lib/training/race-distance-presets";
 import {
   parseRaceWeekDayMilesCell,
-  PHASE_NAME_FIELDS,
-  PHASE_SLOT_FIELDS,
+  PHASE_SLUG_FIELDS,
   PRESET_MILE_FIELDS,
 } from "@/lib/training/preset-shape-columns";
 
-/** Written onto the training preset, its phase pointers, and the named phase presets. */
+export const PRESET_DOW_FIELDS = [
+  "tempoIdealDow",
+  "intervalIdealDow",
+  "longRunDefaultDow",
+] as const;
+
+/** Written onto the training preset. Phase slugs resolve to existing phase presets. */
 export const PRESET_INGEST_STORED_COLUMNS = [
+  "slug",
   "title",
-  "targetDistance",
+  "description",
+  "publicDescription",
+  "targetDistanceLabel",
   ...PRESET_MILE_FIELDS,
-  ...PHASE_NAME_FIELDS,
-  ...PHASE_SLOT_FIELDS,
+  ...PRESET_DOW_FIELDS,
+  ...PHASE_SLUG_FIELDS,
   "personaSlug",
+  "goalSlug",
+  "coachIntent",
+  "objectiveOfPlan",
 ] as const;
 
 export const PRESET_INGEST_REQUIRED_COLUMNS = [
@@ -24,25 +35,18 @@ export const PRESET_INGEST_REQUIRED_COLUMNS = [
   "peakLongRunMiles",
 ] as const;
 
-/** Shown in preview; not written to prod in this pass. */
-export const PRESET_INGEST_PREVIEW_ONLY_COLUMNS = [
-  "durationWeeks",
-  "suggestedEasyOffsetSec",
-  "suggestedLongRunOffsetSec",
-  "suggestedThresholdOffsetSec",
-  "suggestedIntervalOffsetSec",
-] as const;
+export const PRESET_INGEST_PREVIEW_ONLY_COLUMNS = [] as const;
 
-export const PRESET_INGEST_CSV_COLUMNS = [
-  ...PRESET_INGEST_STORED_COLUMNS,
-  ...PRESET_INGEST_PREVIEW_ONLY_COLUMNS,
-] as const;
+export const PRESET_INGEST_CSV_COLUMNS = [...PRESET_INGEST_STORED_COLUMNS] as const;
 
 export type PresetIngestCsvColumn = (typeof PRESET_INGEST_CSV_COLUMNS)[number];
 
 export type PresetIngestRowInput = {
+  slug: string;
   title: string;
-  targetDistance: string;
+  description: string;
+  publicDescription: string;
+  targetDistanceLabel: string;
   minWeeklyMiles: number | null;
   maxWeeklyMiles: number | null;
   entryLongRunMiles: number | null;
@@ -61,32 +65,17 @@ export type PresetIngestRowInput = {
   raceWeekMiles: number | null;
   raceWeekDayMiles: string;
   paceNudgeSecPerMile: number | null;
-  baseBuildPhaseName: string;
-  buildToPeakPhaseName: string;
-  taperPhaseName: string;
-  raceWeekPhaseName: string;
-  baseBuildLongRun: string;
-  baseBuildEasy: string;
-  baseBuildTempo: string;
-  baseBuildIntervals: string;
-  buildToPeakLongRun: string;
-  buildToPeakEasy: string;
-  buildToPeakTempo: string;
-  buildToPeakIntervals: string;
-  taperLongRun: string;
-  taperEasy: string;
-  taperTempo: string;
-  taperIntervals: string;
-  raceWeekLongRun: string;
-  raceWeekEasy: string;
-  raceWeekTempo: string;
-  raceWeekIntervals: string;
+  tempoIdealDow: number | null;
+  intervalIdealDow: number | null;
+  longRunDefaultDow: number | null;
+  baseBuildPhaseSlug: string;
+  buildToPeakPhaseSlug: string;
+  taperPhaseSlug: string;
+  raceWeekPhaseSlug: string;
   personaSlug: string;
-  durationWeeks: number | null;
-  suggestedEasyOffsetSec: number | null;
-  suggestedLongRunOffsetSec: number | null;
-  suggestedThresholdOffsetSec: number | null;
-  suggestedIntervalOffsetSec: number | null;
+  goalSlug: string;
+  coachIntent: string;
+  objectiveOfPlan: string;
 };
 
 export type PresetIngestPreviewRow = {
@@ -102,66 +91,37 @@ const DISTANCE_CANON = new Map(
 );
 
 const COLUMN_ALIASES: Record<string, PresetIngestCsvColumn> = {
-  targetdistancelabel: "targetDistance",
-  target_distance: "targetDistance",
-  targetdistance: "targetDistance",
+  targetdistancelabel: "targetDistanceLabel",
+  target_distance: "targetDistanceLabel",
+  targetdistance: "targetDistanceLabel",
   minweeklymiles: "minWeeklyMiles",
   maxweeklymiles: "maxWeeklyMiles",
   startlongrunmiles: "entryLongRunMiles",
   entrylongrunmiles: "entryLongRunMiles",
   peaklongrunmiles: "peakLongRunMiles",
-  basestartlongrunmiles: "baseStartLongRunMiles",
-  baseendlongrunmiles: "baseEndLongRunMiles",
-  baseweeklyminmiles: "baseWeeklyMinMiles",
-  baseweeklymaxmiles: "baseWeeklyMaxMiles",
-  peakweeklyvolumemiles: "peakWeeklyVolumeMiles",
-  baseendweeklymiles: "baseEndWeeklyMiles",
-  longruncutback: "longRunCutback",
-  taperweek1totalmiles: "taperWeek1TotalMiles",
-  taperweek1longrunmiles: "taperWeek1LongRunMiles",
-  taperweek2totalmiles: "taperWeek2TotalMiles",
-  taperweek2longrunmiles: "taperWeek2LongRunMiles",
-  raceweekmiles: "raceWeekMiles",
-  raceweekdaymiles: "raceWeekDayMiles",
-  pacenudgesecpermile: "paceNudgeSecPerMile",
-  basebuildphasename: "baseBuildPhaseName",
-  buildtopeakphasename: "buildToPeakPhaseName",
-  taperphasename: "taperPhaseName",
-  raceweekphasename: "raceWeekPhaseName",
   personaslug: "personaSlug",
-  durationweeks: "durationWeeks",
-  suggestedeasyoffsetsec: "suggestedEasyOffsetSec",
-  suggestedlongrunoffsetsec: "suggestedLongRunOffsetSec",
-  suggestedthresholdoffsetsec: "suggestedThresholdOffsetSec",
-  suggestedintervaloffsetsec: "suggestedIntervalOffsetSec",
+  goalslug: "goalSlug",
+  basebuildphaseslug: "baseBuildPhaseSlug",
+  buildtopeakphaseslug: "buildToPeakPhaseSlug",
+  taperphaseslug: "taperPhaseSlug",
+  raceweekphaseslug: "raceWeekPhaseSlug",
 };
 
 const TEMPLATE_EXAMPLE: Partial<Record<PresetIngestCsvColumn, string>> = {
   title: "Marathon base 55-70",
-  targetDistance: "Marathon",
+  targetDistanceLabel: "Marathon",
   minWeeklyMiles: "55",
   maxWeeklyMiles: "70",
   entryLongRunMiles: "12",
   peakLongRunMiles: "20",
   baseStartLongRunMiles: "8",
   baseEndLongRunMiles: "12",
-  baseWeeklyMinMiles: "30",
-  baseWeeklyMaxMiles: "40",
-  peakWeeklyVolumeMiles: "55",
-  baseEndWeeklyMiles: "45",
-  longRunCutback: "0.25",
-  taperWeek1TotalMiles: "40",
-  taperWeek1LongRunMiles: "12",
-  taperWeek2TotalMiles: "30",
-  taperWeek2LongRunMiles: "8",
   raceWeekDayMiles: "-6:4;-5:5;-1:3;0:26.2",
   paceNudgeSecPerMile: "0",
-  baseBuildPhaseName: "Base",
-  buildToPeakPhaseName: "Build",
-  taperPhaseName: "Taper",
-  raceWeekPhaseName: "Race week",
+  tempoIdealDow: "2",
+  intervalIdealDow: "4",
+  longRunDefaultDow: "6",
   personaSlug: "advanced-runner",
-  durationWeeks: "18",
 };
 
 export function presetIngestTemplateCsv(): string {
@@ -207,8 +167,11 @@ export function normalizeTargetDistance(raw: string): { value: string; error?: s
 export function rowFromRecord(record: Record<string, string>): PresetIngestRowInput {
   return {
     ...EMPTY_PRESET_INGEST_ROW,
+    slug: str(record.slug),
     title: str(record.title),
-    targetDistance: str(record.targetDistance ?? record.targetDistanceLabel),
+    description: str(record.description),
+    publicDescription: str(record.publicDescription),
+    targetDistanceLabel: str(record.targetDistanceLabel ?? record.targetDistance),
     minWeeklyMiles: parseNum(record.minWeeklyMiles ?? ""),
     maxWeeklyMiles: parseNum(record.maxWeeklyMiles ?? ""),
     entryLongRunMiles: parseNum(record.entryLongRunMiles ?? record.startLongRunMiles ?? ""),
@@ -227,32 +190,17 @@ export function rowFromRecord(record: Record<string, string>): PresetIngestRowIn
     raceWeekMiles: parseNum(record.raceWeekMiles ?? ""),
     raceWeekDayMiles: str(record.raceWeekDayMiles),
     paceNudgeSecPerMile: parseNum(record.paceNudgeSecPerMile ?? ""),
-    baseBuildPhaseName: str(record.baseBuildPhaseName),
-    buildToPeakPhaseName: str(record.buildToPeakPhaseName),
-    taperPhaseName: str(record.taperPhaseName),
-    raceWeekPhaseName: str(record.raceWeekPhaseName),
-    baseBuildLongRun: str(record.baseBuildLongRun),
-    baseBuildEasy: str(record.baseBuildEasy),
-    baseBuildTempo: str(record.baseBuildTempo),
-    baseBuildIntervals: str(record.baseBuildIntervals),
-    buildToPeakLongRun: str(record.buildToPeakLongRun),
-    buildToPeakEasy: str(record.buildToPeakEasy),
-    buildToPeakTempo: str(record.buildToPeakTempo),
-    buildToPeakIntervals: str(record.buildToPeakIntervals),
-    taperLongRun: str(record.taperLongRun),
-    taperEasy: str(record.taperEasy),
-    taperTempo: str(record.taperTempo),
-    taperIntervals: str(record.taperIntervals),
-    raceWeekLongRun: str(record.raceWeekLongRun),
-    raceWeekEasy: str(record.raceWeekEasy),
-    raceWeekTempo: str(record.raceWeekTempo),
-    raceWeekIntervals: str(record.raceWeekIntervals),
+    tempoIdealDow: parseNum(record.tempoIdealDow ?? ""),
+    intervalIdealDow: parseNum(record.intervalIdealDow ?? ""),
+    longRunDefaultDow: parseNum(record.longRunDefaultDow ?? ""),
+    baseBuildPhaseSlug: str(record.baseBuildPhaseSlug),
+    buildToPeakPhaseSlug: str(record.buildToPeakPhaseSlug),
+    taperPhaseSlug: str(record.taperPhaseSlug),
+    raceWeekPhaseSlug: str(record.raceWeekPhaseSlug),
     personaSlug: str(record.personaSlug),
-    durationWeeks: parseNum(record.durationWeeks ?? ""),
-    suggestedEasyOffsetSec: parseNum(record.suggestedEasyOffsetSec ?? ""),
-    suggestedLongRunOffsetSec: parseNum(record.suggestedLongRunOffsetSec ?? ""),
-    suggestedThresholdOffsetSec: parseNum(record.suggestedThresholdOffsetSec ?? ""),
-    suggestedIntervalOffsetSec: parseNum(record.suggestedIntervalOffsetSec ?? ""),
+    goalSlug: str(record.goalSlug),
+    coachIntent: str(record.coachIntent),
+    objectiveOfPlan: str(record.objectiveOfPlan),
   };
 }
 
@@ -264,7 +212,7 @@ export function validatePresetIngestRow(
 
   if (!row.title) errors.push("title is required");
 
-  const dist = normalizeTargetDistance(row.targetDistance);
+  const dist = normalizeTargetDistance(row.targetDistanceLabel);
   if (dist.error) errors.push(dist.error);
 
   for (const [label, val] of [
@@ -314,59 +262,27 @@ export function validatePresetIngestRow(
   if (row.longRunCutback != null && (row.longRunCutback < 0 || row.longRunCutback > 1)) {
     errors.push("longRunCutback must be between 0 and 1");
   }
+  for (const [label, val] of [
+    ["tempoIdealDow", row.tempoIdealDow],
+    ["intervalIdealDow", row.intervalIdealDow],
+    ["longRunDefaultDow", row.longRunDefaultDow],
+  ] as const) {
+    if (val != null && (val < 1 || val > 7)) errors.push(`${label} must be between 1 and 7`);
+  }
   const dayMiles = row.raceWeekDayMiles.trim();
   if (dayMiles) {
     const parsed = parseRaceWeekDayMilesCell(dayMiles);
     if ("error" in parsed) errors.push(parsed.error);
   }
 
-  const notStoredYet: PresetIngestPreviewRow["notStoredYet"] = [];
-  const previewFields: {
-    field: PresetIngestCsvColumn;
-    label: string;
-    value: number | null;
-  }[] = [
-    { field: "durationWeeks", label: "durationWeeks", value: row.durationWeeks },
-    {
-      field: "suggestedEasyOffsetSec",
-      label: "suggestedEasyOffsetSec",
-      value: row.suggestedEasyOffsetSec,
-    },
-    {
-      field: "suggestedLongRunOffsetSec",
-      label: "suggestedLongRunOffsetSec",
-      value: row.suggestedLongRunOffsetSec,
-    },
-    {
-      field: "suggestedThresholdOffsetSec",
-      label: "suggestedThresholdOffsetSec",
-      value: row.suggestedThresholdOffsetSec,
-    },
-    {
-      field: "suggestedIntervalOffsetSec",
-      label: "suggestedIntervalOffsetSec",
-      value: row.suggestedIntervalOffsetSec,
-    },
-  ];
-
-  for (const p of previewFields) {
-    if (p.value != null) {
-      notStoredYet.push({
-        field: p.field,
-        label: p.label,
-        value: String(p.value),
-      });
-    }
-  }
-
   return {
     rowIndex,
     row: {
       ...row,
-      targetDistance: dist.value,
+      targetDistanceLabel: dist.value,
     },
     errors,
-    notStoredYet,
+    notStoredYet: [],
     valid: errors.length === 0,
   };
 }
@@ -433,12 +349,7 @@ export function parsePresetIngestCsv(csvText: string): ParsedPresetCsv {
     if (values.every((v) => !v.trim())) continue;
 
     if (values.length !== rawHeaders.length) {
-      rows.push(
-        validatePresetIngestRow(
-          EMPTY_PRESET_INGEST_ROW,
-          i + 1,
-        ),
-      );
+      rows.push(validatePresetIngestRow(EMPTY_PRESET_INGEST_ROW, i + 1));
       rows[rows.length - 1].errors.push(
         `Expected ${rawHeaders.length} columns, got ${values.length}`,
       );
@@ -461,8 +372,11 @@ export function parsePresetIngestCsv(csvText: string): ParsedPresetCsv {
 }
 
 export const EMPTY_PRESET_INGEST_ROW: PresetIngestRowInput = {
+  slug: "",
   title: "",
-  targetDistance: "",
+  description: "",
+  publicDescription: "",
+  targetDistanceLabel: "",
   minWeeklyMiles: null,
   maxWeeklyMiles: null,
   entryLongRunMiles: null,
@@ -481,30 +395,15 @@ export const EMPTY_PRESET_INGEST_ROW: PresetIngestRowInput = {
   raceWeekMiles: null,
   raceWeekDayMiles: "",
   paceNudgeSecPerMile: null,
-  baseBuildPhaseName: "",
-  buildToPeakPhaseName: "",
-  taperPhaseName: "",
-  raceWeekPhaseName: "",
-  baseBuildLongRun: "",
-  baseBuildEasy: "",
-  baseBuildTempo: "",
-  baseBuildIntervals: "",
-  buildToPeakLongRun: "",
-  buildToPeakEasy: "",
-  buildToPeakTempo: "",
-  buildToPeakIntervals: "",
-  taperLongRun: "",
-  taperEasy: "",
-  taperTempo: "",
-  taperIntervals: "",
-  raceWeekLongRun: "",
-  raceWeekEasy: "",
-  raceWeekTempo: "",
-  raceWeekIntervals: "",
+  tempoIdealDow: null,
+  intervalIdealDow: null,
+  longRunDefaultDow: null,
+  baseBuildPhaseSlug: "",
+  buildToPeakPhaseSlug: "",
+  taperPhaseSlug: "",
+  raceWeekPhaseSlug: "",
   personaSlug: "",
-  durationWeeks: null,
-  suggestedEasyOffsetSec: null,
-  suggestedLongRunOffsetSec: null,
-  suggestedThresholdOffsetSec: null,
-  suggestedIntervalOffsetSec: null,
+  goalSlug: "",
+  coachIntent: "",
+  objectiveOfPlan: "",
 };

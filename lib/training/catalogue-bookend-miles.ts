@@ -1,65 +1,37 @@
-/** Warmup + work + cooldown for a catalogue row. Mirrors prod `catalogueWarmupWorkCooldownMiles`. */
+/** Warmup + work + cooldown for a catalogue row. Reads workoutBody. */
 
 type BookendInput = {
-  warmupMiles?: unknown;
-  cooldownMiles?: unknown;
-  workBaseMiles?: unknown;
-  workBaseReps?: unknown;
-  workBaseRepMeters?: unknown;
-  segmentPaceDist?: unknown;
+  workoutBody?: unknown;
 };
 
-function positive(value: unknown): number | null {
-  const n = Number(value);
-  return Number.isFinite(n) && n > 0 ? n : null;
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-function segmentMiles(segment: unknown): number | null {
-  if (segment == null || typeof segment !== "object" || Array.isArray(segment)) return null;
-  const row = segment as { miles?: unknown; distanceMeters?: unknown; reps?: unknown };
-  let miles: number | null = null;
-  if (row.miles != null && row.miles !== "") {
-    const parsed = Number(row.miles);
-    if (Number.isFinite(parsed) && parsed > 0) miles = parsed;
-  }
-  if (miles == null && row.distanceMeters != null && row.distanceMeters !== "") {
-    const meters = Number(row.distanceMeters);
-    if (Number.isFinite(meters) && meters > 0) miles = meters / 1609.34;
-  }
-  if (miles == null) return null;
-  const repsRaw = Number(row.reps);
-  const reps = Number.isFinite(repsRaw) && repsRaw > 0 ? Math.max(1, Math.round(repsRaw)) : 1;
-  return miles * reps;
+function legMiles(leg: Record<string, unknown>): number {
+  if (leg.useScheduleMiles) return 0;
+  if (leg.durationType === "TIME") return 0;
+  const value = Number(leg.durationValue);
+  if (!Number.isFinite(value) || value <= 0) return 0;
+  if (leg.distanceUnit === "meters") return value / 1609.34;
+  return value;
 }
 
 export function catalogueWarmupWorkCooldownMiles(row: BookendInput | null | undefined): number | null {
-  if (!row) return null;
-  const warmup = positive(row.warmupMiles) ?? 0;
-  const cooldown = positive(row.cooldownMiles) ?? 0;
-  let work = 0;
-  const pace = row.segmentPaceDist;
-  if (pace != null && typeof pace === "object" && !Array.isArray(pace)) {
-    const block = pace as { layout?: unknown; segments?: unknown; repeatCount?: unknown };
-    if (block.layout === "blockRepeat" && Array.isArray(block.segments)) {
-      const cycle = block.segments.reduce((sum, segment) => sum + (segmentMiles(segment) ?? 0), 0);
-      const repeatRaw = Number(block.repeatCount);
-      const repeat =
-        Number.isFinite(repeatRaw) && repeatRaw >= 1 ? Math.min(99, Math.round(repeatRaw)) : 1;
-      if (cycle > 0) work = cycle * repeat;
+  if (!row || !isRecord(row.workoutBody) || !Array.isArray(row.workoutBody.items)) return null;
+  let total = 0;
+  for (const item of row.workoutBody.items) {
+    if (!isRecord(item)) continue;
+    if (item.kind === "repeat") {
+      const legs = Array.isArray(item.legs) ? item.legs : [];
+      const cycle = legs.reduce((sum, leg) => sum + (isRecord(leg) ? legMiles(leg) : 0), 0);
+      const rc = Number(item.repeatCount);
+      const repeat = Number.isFinite(rc) && rc >= 1 ? rc : 1;
+      total += cycle * repeat;
+      continue;
     }
-  } else if (Array.isArray(pace)) {
-    work = pace.reduce((sum, segment) => sum + (segmentMiles(segment) ?? 0), 0);
+    total += legMiles(item);
   }
-  if (work <= 0) {
-    const base = positive(row.workBaseMiles);
-    if (base != null) work = base;
-  }
-  if (work <= 0) {
-    const reps = positive(row.workBaseReps);
-    const meters = positive(row.workBaseRepMeters);
-    if (reps != null && meters != null) work = (reps * meters) / 1609.34;
-  }
-  const total = warmup + work + cooldown;
   if (total <= 0) return null;
   return Math.round(total * 10) / 10;
 }

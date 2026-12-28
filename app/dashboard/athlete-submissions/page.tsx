@@ -4,7 +4,7 @@ import { authFetch } from "@/components/AppProviders";
 import { CatalogueAthleteSubmissions } from "@/components/training-manager/CatalogueAthleteSubmissions";
 import { useCallback, useEffect, useState } from "react";
 
-type PublishedStub = { name: string; workoutType: string };
+type PublishedStub = { title?: string; name?: string; workoutType: string };
 
 export default function AthleteSubmissionsPage() {
   const [publishedItems, setPublishedItems] = useState<PublishedStub[]>([]);

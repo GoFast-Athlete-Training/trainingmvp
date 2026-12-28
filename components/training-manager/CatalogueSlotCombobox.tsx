@@ -5,13 +5,14 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 
 export type CataloguePickerItem = {
   id: string;
-  name: string;
+  title?: string;
+  name?: string;
   slug: string | null;
   description?: string | null;
 };
 
 function formatLabel(it: CataloguePickerItem): string {
-  return it.slug ? `${it.name} (${it.slug})` : it.name;
+  return it.slug ? `${it.title || it.name} (${it.slug})` : (it.title || it.name || "");
 }
 
 export function CatalogueSlotCombobox({
@@ -42,7 +43,7 @@ export function CatalogueSlotCombobox({
     const q = searchQuery.trim().toLowerCase();
     if (!q) return options;
     return options.filter((o) => {
-      const hay = `${o.name} ${o.slug ?? ""}`.toLowerCase();
+      const hay = `${o.title || o.name || ""} ${o.slug ?? ""}`.toLowerCase();
       return hay.includes(q);
     });
   }, [options, searchQuery]);

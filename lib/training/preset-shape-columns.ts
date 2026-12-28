@@ -25,21 +25,25 @@ export const PHASE_ROLES = [
   {
     key: "baseBuild",
     nameField: "baseBuildPhaseName",
+    slugField: "baseBuildPhaseSlug",
     pointer: "baseBuildPhasePresetId",
   },
   {
     key: "buildToPeak",
     nameField: "buildToPeakPhaseName",
+    slugField: "buildToPeakPhaseSlug",
     pointer: "buildToPeakPhasePresetId",
   },
   {
     key: "taper",
     nameField: "taperPhaseName",
+    slugField: "taperPhaseSlug",
     pointer: "taperPhasePresetId",
   },
   {
     key: "raceWeek",
     nameField: "raceWeekPhaseName",
+    slugField: "raceWeekPhaseSlug",
     pointer: "raceWeekPhasePresetId",
   },
 ] as const;
@@ -53,6 +57,7 @@ export const SLOT_KINDS = [
 
 export type PhasePointerField = (typeof PHASE_ROLES)[number]["pointer"];
 export type PhaseNameField = (typeof PHASE_ROLES)[number]["nameField"];
+export type PhaseSlugField = (typeof PHASE_ROLES)[number]["slugField"];
 export type SlotKind = (typeof SLOT_KINDS)[number]["kind"];
 export type SlotColumn = (typeof SLOT_KINDS)[number]["column"];
 
@@ -61,6 +66,13 @@ export const PHASE_NAME_FIELDS = [
   "buildToPeakPhaseName",
   "taperPhaseName",
   "raceWeekPhaseName",
+] as const;
+
+export const PHASE_SLUG_FIELDS = [
+  "baseBuildPhaseSlug",
+  "buildToPeakPhaseSlug",
+  "taperPhaseSlug",
+  "raceWeekPhaseSlug",
 ] as const;
 
 export const PHASE_SLOT_FIELDS = [
@@ -87,6 +99,7 @@ export const PHASE_SHAPE_FIELDS = [...PHASE_NAME_FIELDS, ...PHASE_SLOT_FIELDS] a
 const PHASE_SHAPE_SET = new Set<string>(PHASE_SHAPE_FIELDS);
 const SLOT_FIELD_SET = new Set<string>(PHASE_SLOT_FIELDS);
 const NAME_FIELD_SET = new Set<string>(PHASE_NAME_FIELDS);
+const SLUG_FIELD_SET = new Set<string>(PHASE_SLUG_FIELDS);
 
 export function isPhaseShapeField(field: string): boolean {
   return PHASE_SHAPE_SET.has(field);
@@ -98,6 +111,10 @@ export function isPhaseSlotField(field: string): boolean {
 
 export function isPhaseNameField(field: string): boolean {
   return NAME_FIELD_SET.has(field);
+}
+
+export function isPhaseSlugField(field: string): boolean {
+  return SLUG_FIELD_SET.has(field);
 }
 
 export function formatRaceWeekDayMiles(raw: unknown): string {

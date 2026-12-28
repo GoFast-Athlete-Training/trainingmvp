@@ -3,7 +3,7 @@
 import { authFetch } from "@/components/AppProviders";
 import { useEffect, useState } from "react";
 
-type Item = { id: string; name: string; workoutType: string; runSubType: string | null };
+type Item = { id: string; title?: string; name?: string; workoutType: string; runSubType: string | null };
 
 export function CatalogueChecklist({
   selected,
@@ -44,7 +44,7 @@ export function CatalogueChecklist({
                     checked={selected.includes(item.id)}
                     onChange={() => toggle(item.id)}
                   />
-                  <span>{item.name}</span>
+                  <span>{item.title || item.name}</span>
                   {item.runSubType ? <span className="text-xs text-gray-500">{item.runSubType}</span> : null}
                 </label>
               </li>

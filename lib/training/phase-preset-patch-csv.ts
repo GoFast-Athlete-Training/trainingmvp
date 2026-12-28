@@ -2,41 +2,17 @@ import type { ProdStaffCredentials } from "@/lib/training/apply-phase-shape";
 import { forwardProdPresetStaffRequest } from "@/lib/training/prod-preset-staff-proxy";
 import { parsePresetPatchFieldRows } from "@/lib/training/preset-patch-csv";
 
-export const PHASE_PRESET_PATCH_WRITABLE_FIELDS = [
-  "name",
-  "description",
-  "longRun",
-  "easy",
-  "tempo",
-  "intervals",
-] as const;
+export const PHASE_PRESET_PATCH_WRITABLE_FIELDS = ["name", "description"] as const;
 
 export type PhasePresetPatchField = (typeof PHASE_PRESET_PATCH_WRITABLE_FIELDS)[number];
 
 const WRITABLE_SET = new Set<string>(PHASE_PRESET_PATCH_WRITABLE_FIELDS);
 
-const SLOT_FIELD_TO_CONFIG_KEY: Record<string, "longRunConfigId" | "easyConfigId" | "tempoConfigId" | "intervalsConfigId"> = {
-  longRun: "longRunConfigId",
-  easy: "easyConfigId",
-  tempo: "tempoConfigId",
-  intervals: "intervalsConfigId",
-};
-
-const ROTATION_LIST_PATH = {
-  longRun: "/api/training/long-run-config",
-  easy: "/api/training/easy-config",
-  tempo: "/api/training/tempo-config",
-  intervals: "/api/training/intervals-config",
-} as const;
-
 export type PhasePresetPatchRow = {
   id: string;
+  slug?: string;
   name: string;
   description: string | null;
-  longRunConfig: { id: string; name: string } | null;
-  easyConfig: { id: string; name: string } | null;
-  tempoConfig: { id: string; name: string } | null;
-  intervalsConfig: { id: string; name: string } | null;
 };
 
 export type PhasePresetPatchChange = {
@@ -57,14 +33,6 @@ function fieldValue(row: PhasePresetPatchRow, field: PhasePresetPatchField): str
       return row.name.trim();
     case "description":
       return row.description?.trim() ?? "";
-    case "longRun":
-      return row.longRunConfig?.name ?? "";
-    case "easy":
-      return row.easyConfig?.name ?? "";
-    case "tempo":
-      return row.tempoConfig?.name ?? "";
-    case "intervals":
-      return row.intervalsConfig?.name ?? "";
     default:
       return "";
   }
@@ -94,27 +62,10 @@ async function loadPhasePreset(
   return json.phasePreset;
 }
 
-async function rotationIdByName(
-  kind: keyof typeof ROTATION_LIST_PATH,
-  name: string,
-  prodStaff: ProdStaffCredentials,
-): Promise<string | null> {
-  const res = await forwardProdPresetStaffRequest({
-    authorization: prodStaff.authorization,
-    staffId: prodStaff.staffId,
-    path: ROTATION_LIST_PATH[kind],
-    method: "GET",
-  });
-  const json = (await res.json().catch(() => ({}))) as { items?: { id: string; name: string }[] };
-  if (!res.ok) return null;
-  const hit = (json.items ?? []).find((i) => i.name.toLowerCase() === name.toLowerCase());
-  return hit?.id ?? null;
-}
-
 export async function previewPhasePresetPatch(
   row: PhasePresetPatchRow,
   csvText: string,
-  prodStaff: ProdStaffCredentials,
+  _prodStaff: ProdStaffCredentials,
 ): Promise<PhasePresetPatchPreview> {
   const { rows, parseErrors } = parsePresetPatchFieldRows(csvText);
   const errors = [...parseErrors];
@@ -136,17 +87,6 @@ export async function previewPhasePresetPatch(
     const before = fieldValue(row, field);
     if (after === before) unchanged.push(field);
     else changes.push({ field, before, after });
-  }
-
-  for (const change of changes) {
-    if (!["longRun", "easy", "tempo", "intervals"].includes(change.field)) continue;
-    if (!change.after.trim()) continue;
-    const id = await rotationIdByName(
-      change.field as keyof typeof ROTATION_LIST_PATH,
-      change.after.trim(),
-      prodStaff,
-    );
-    if (!id) errors.push(`No ${change.field} rotation named “${change.after.trim()}”`);
   }
 
   return { changes, unchanged, errors };
@@ -183,23 +123,7 @@ export async function applyPhasePresetPatch(opts: {
     }
     if (change.field === "description") {
       patchBody.description = change.after.trim() || null;
-      continue;
     }
-    const configKey = SLOT_FIELD_TO_CONFIG_KEY[change.field];
-    if (!configKey) continue;
-    if (!change.after.trim()) {
-      patchBody[configKey] = null;
-      continue;
-    }
-    const id = await rotationIdByName(
-      change.field as keyof typeof ROTATION_LIST_PATH,
-      change.after.trim(),
-      prodStaff,
-    );
-    if (!id) {
-      return { ok: false, error: `Rotation not found for ${change.field}`, preview };
-    }
-    patchBody[configKey] = id;
   }
 
   const patchRes = await forwardProdPresetStaffRequest({

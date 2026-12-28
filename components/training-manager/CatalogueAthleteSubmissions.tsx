@@ -6,7 +6,8 @@ import { authFetch } from "@/components/AppProviders";
 
 export type AthleteSubmissionRow = {
   id: string;
-  name: string;
+  title?: string;
+  name?: string;
   workoutType: string;
   authorId: string | null;
   updatedAt?: string;
@@ -34,7 +35,7 @@ export function CatalogueAthleteSubmissions({
   publishedItems,
   onPromoted,
 }: {
-  publishedItems: Array<{ name: string; workoutType: string }>;
+  publishedItems: Array<{ title?: string; name?: string; workoutType: string }>;
   onPromoted: () => void;
 }) {
   const [submissions, setSubmissions] = useState<AthleteSubmissionRow[]>([]);
@@ -66,7 +67,8 @@ export function CatalogueAthleteSubmissions({
   function staffDuplicateExists(row: AthleteSubmissionRow): boolean {
     return publishedItems.some(
       (item) =>
-        item.name.trim().toLowerCase() === row.name.trim().toLowerCase() &&
+        (item.title || item.name || "").trim().toLowerCase() ===
+          (row.title || row.name || "").trim().toLowerCase() &&
         item.workoutType === row.workoutType,
     );
   }
@@ -129,7 +131,7 @@ export function CatalogueAthleteSubmissions({
                 const dup = staffDuplicateExists(row);
                 return (
                   <tr key={row.id} className="border-t border-gray-100">
-                    <td className="p-2 font-medium">{row.name}</td>
+                    <td className="p-2 font-medium">{row.title || row.name}</td>
                     <td className="p-2">{row.workoutType}</td>
                     <td className="p-2 text-gray-700">{athleteLabel(row)}</td>
                     <td className="p-2 text-xs text-gray-600">
