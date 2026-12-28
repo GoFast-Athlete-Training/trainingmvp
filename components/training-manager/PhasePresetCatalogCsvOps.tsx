@@ -67,7 +67,7 @@ export function PhasePresetCatalogCsvOps({ onChanged }: { onChanged: () => void 
   return (
     <section className="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
       <h2 className="text-base font-semibold">Phase catalog CSV</h2>
-      <p className="text-sm text-gray-600">Columns: slug, name, description. Workouts stay on each phase Catalogue CSV.</p>
+      <p className="text-sm text-gray-600">Create uses name and description. The server assigns slug from name. Patch uses the existing slug. Workouts stay on each phase Catalogue CSV.</p>
       <div className="flex flex-wrap gap-2">
         <button
           type="button"

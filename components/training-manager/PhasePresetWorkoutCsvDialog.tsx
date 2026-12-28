@@ -8,6 +8,7 @@ export type PhaseWorkoutCsvPreviewRow = {
   runType: string;
   order: number;
   slug: string;
+  title?: string;
   catalogueWorkoutId: string | null;
   name: string | null;
   error: string | null;
@@ -172,7 +173,7 @@ export default function PhasePresetWorkoutCsvDialog({ open, onClose, phaseId, on
             <h2 className="text-lg font-semibold text-gray-900">Catalogue workouts CSV</h2>
             <p className="mt-1 text-sm text-gray-600">
               Export the LLM packet (published catalogue SOT), return{" "}
-              <code className="text-xs">runType,slug,order</code>, then preview and apply.
+              <code className="text-xs">runType,title,order</code>, then preview and apply. The server resolves the catalogue row from title.
             </p>
           </div>
           <button type="button" onClick={close} className="rounded-md p-1 text-gray-500 hover:bg-gray-100">
@@ -235,7 +236,7 @@ export default function PhasePresetWorkoutCsvDialog({ open, onClose, phaseId, on
             setPreview(null);
             setApplyDone(false);
           }}
-          placeholder={"runType,slug,order\nEasy,easy-45-current-buildup,1"}
+          placeholder={"runType,title,order\nEasy,Easy Run,1"}
         />
 
         {error ? (
@@ -250,8 +251,7 @@ export default function PhasePresetWorkoutCsvDialog({ open, onClose, phaseId, on
             {preview.rows.map((r, i) => (
               <li key={`${r.runType}-${r.order}-${i}`} className={r.error ? "text-red-700" : ""}>
                 <span className="font-medium">{r.runType}</span> #{r.order}{" "}
-                <span className="text-gray-500">{r.slug}</span>
-                {r.name ? ` → ${r.name}` : null}
+                <span className="text-gray-500">{r.title || r.name || r.slug}</span>
                 {r.error ? ` (${r.error})` : null}
               </li>
             ))}

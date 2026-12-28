@@ -69,7 +69,7 @@ export default function PhasePresetsPage() {
           <p className="mt-1 max-w-xl text-sm text-gray-600">
             Each phase preset is a durable slug, name, description, and ordered catalogue workouts. Plan
             presets link four phase slugs (base, build, taper, race week). Use Catalogue CSV on a phase to
-            bulk-map workout slugs, or plan{" "}
+            bulk-map workout titles, or plan{" "}
             <Link href="/dashboard/presets/ingest" className="font-medium text-sky-700 hover:underline">
               Import presets
             </Link>{" "}

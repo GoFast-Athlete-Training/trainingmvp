@@ -39,7 +39,7 @@ Output one JSON object with these exact fields:
 - "intensitySustainCoefficient": number | null
 - "aggregateIntensityCoefficient": number | null
 
-Do NOT output name, paceAnchor, intendedHeartRateZone, intendedHRBpmLow, intendedHRBpmHigh, warmupMiles, workBaseReps, segmentPaceDist, or any other recipe columns.
+Do NOT output slug, id, name, paceAnchor, intendedHeartRateZone, intendedHRBpmLow, intendedHRBpmHigh, warmupMiles, workBaseReps, segmentPaceDist, or any other recipe columns. The server assigns slug from title.
 
 workoutBody items are either:
 1) a leg: { "kind": "leg", "title", "durationType": "DISTANCE"|"TIME", "durationValue", "distanceUnit": "miles"|"meters", "paceOffsetSecPerMile", "paceKey", "intensity", "intendedHeartRateZone", "intendedHRBpmLow", "intendedHRBpmHigh" }
@@ -69,6 +69,8 @@ export function normalizeCatalogueAiFields(
     if (typeof f.name === "string" && f.name.trim()) f.title = f.name.trim();
   }
   delete f.name;
+  delete f.slug;
+  delete f.id;
   delete f.paceAnchor;
   delete f.intendedHeartRateZone;
   delete f.intendedHRBpmLow;

@@ -5,6 +5,7 @@ export function generateCatalogueSlug(name: string): string {
     .toLowerCase()
     .replace(/['']/g, "")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
   return t.length > 0 ? t : "workout";
 }
