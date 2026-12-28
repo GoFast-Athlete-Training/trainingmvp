@@ -7,7 +7,6 @@ import IntakeModePicker, { type IntakeMode } from "@/components/training-manager
 import {
   EMPTY_PRESET_INGEST_ROW,
   PRESET_INGEST_CSV_COLUMNS,
-  PRESET_INGEST_PREVIEW_ONLY_COLUMNS,
   parsePresetIngestCsv,
   validatePresetIngestRow,
   type PresetIngestCsvColumn,
@@ -48,7 +47,6 @@ function PresetIngestPreviewTable({
             <th className="px-3 py-2">Miles band</th>
             <th className="px-3 py-2">Long run</th>
             <th className="px-3 py-2">Phases</th>
-            <th className="px-3 py-2">Preview-only</th>
             <th className="px-3 py-2">Errors</th>
           </tr>
         </thead>
@@ -84,20 +82,6 @@ function PresetIngestPreviewTable({
                 ]
                   .filter(Boolean)
                   .join(" · ") || "—"}
-              </td>
-              <td className="px-3 py-2 text-xs text-amber-800">
-                {r.notStoredYet.length === 0 ? (
-                  <span className="text-gray-400">—</span>
-                ) : (
-                  <ul className="space-y-1">
-                    {r.notStoredYet.map((n) => (
-                      <li key={n.field}>
-                        <span className="font-medium">{n.label}</span>={n.value}{" "}
-                        <span className="italic text-amber-600">not stored yet</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
               </td>
               <td className="px-3 py-2 text-xs text-red-700">
                 {r.errors.length ? r.errors.join("; ") : "—"}
@@ -142,7 +126,6 @@ function PresetIngestFields({
   onChange: (row: PresetIngestRowInput) => void;
   idPrefix: string;
 }) {
-  const previewOnly = new Set<string>(PRESET_INGEST_PREVIEW_ONLY_COLUMNS);
   const numberFields = new Set<PresetIngestCsvColumn>([
     "minWeeklyMiles",
     "maxWeeklyMiles",
@@ -169,7 +152,6 @@ function PresetIngestFields({
     key,
     label: key === "personaSlug" || key === "goalSlug" ? `${key} (optional)` : key,
     type: key === "targetDistanceLabel" ? ("select" as const) : numberFields.has(key) ? ("number" as const) : ("text" as const),
-    previewOnly: previewOnly.has(key),
   }));
 
   return (
@@ -178,9 +160,6 @@ function PresetIngestFields({
         <label key={f.key} className="block text-sm">
           <span className="font-medium text-gray-800">
             {f.label}
-            {f.previewOnly ? (
-              <span className="ml-1 text-xs font-normal italic text-amber-700">preview only</span>
-            ) : null}
           </span>
           {f.type === "select" ? (
             <select

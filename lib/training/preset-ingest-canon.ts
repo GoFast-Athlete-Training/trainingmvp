@@ -35,8 +35,6 @@ export const PRESET_INGEST_REQUIRED_COLUMNS = [
   "peakLongRunMiles",
 ] as const;
 
-export const PRESET_INGEST_PREVIEW_ONLY_COLUMNS = [] as const;
-
 export const PRESET_INGEST_CSV_COLUMNS = [...PRESET_INGEST_STORED_COLUMNS] as const;
 
 export type PresetIngestCsvColumn = (typeof PRESET_INGEST_CSV_COLUMNS)[number];
