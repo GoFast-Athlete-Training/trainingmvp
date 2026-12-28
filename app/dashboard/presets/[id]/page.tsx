@@ -51,7 +51,7 @@ function ProdLightPill({ status }: { status: ProdLight }) {
   );
 }
 
-type PhasePointer = { id: string; name: string } | null;
+type PhasePointer = { id: string; slug?: string; name: string } | null;
 
 type PresetDetail = {
   id: string;
@@ -93,7 +93,7 @@ type PresetDetail = {
   } | null;
 };
 
-type PhaseOption = { id: string; name: string };
+type PhaseOption = { id: string; slug?: string; name: string };
 
 const PHASE_FIELDS = [
   { key: "baseBuildPhasePresetId", label: "Base build" },
@@ -490,7 +490,11 @@ export default function PresetPage({ params }: { params: Promise<{ id: string }>
 
   if (!loaded && !isDraft) return <p className="text-gray-500">Loading…</p>;
 
-  const options = phaseOptions.map((row) => ({ id: row.id, label: row.name }));
+  const options = phaseOptions.map((row) => ({
+    id: row.id,
+    label: row.name,
+    detail: row.slug,
+  }));
   const peakSummary = formatPeakMileageSummary(
     parseOptional(peakLongRunMiles),
     parseOptional(maxWeeklyMiles) == null ? null : Math.round(parseOptional(maxWeeklyMiles)!),

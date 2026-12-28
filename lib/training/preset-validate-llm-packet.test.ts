@@ -75,6 +75,7 @@ test("llm packet splits stored, derived, and athlete-specific and does not requi
   assert.match(packet, /Persona is optional/);
   assert.match(packet, /not a hard fail/);
   assert.match(packet, /Do not request taper slots, race-week slots, or rotation ids/);
+  assert.match(packet, /baseBuildPhaseSlug/);
   assert.doesNotMatch(packet, /Say which athlete type this preset is for/);
   assert.match(packet, /two cutbacks/);
   assert.match(packet, /Athlete start is not on the preset/);

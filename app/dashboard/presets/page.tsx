@@ -121,6 +121,29 @@ export default function PresetsListPage() {
           >
             {catalogLoading ? "Loading…" : "Check catalog"}
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              void (async () => {
+                const res = await authFetch("/api/training/plan-preset/csv/export");
+                const text = await res.text();
+                if (!res.ok) {
+                  setLoadError("CSV export failed");
+                  return;
+                }
+                const blob = new Blob([text], { type: "text/csv" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "plan-presets.csv";
+                a.click();
+                URL.revokeObjectURL(url);
+              })();
+            }}
+            className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50"
+          >
+            Export CSV
+          </button>
           <Link
             href="/dashboard/presets/ingest"
             className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50"

@@ -109,7 +109,7 @@ export const PRESET_VALIDATE_LLM_INSTRUCTION = `Instruction:
 - Split the review into stored values, derived boundaries, and athlete-specific facts. Athlete start (current weekly miles and longest recent run) is not on the preset.
 - Marathon reasonableness is a warning band (peak long run roughly 16–22, peak weekly roughly 35–70, taper and race week below the peak), not a hard fail.
 - Flag deprecated TM-only columns that still hold data — prod athlete app does not store those on the preset row.
-- Do not invent catalogue or rotation config ids. Do not request taper slots, race-week slots, or rotation ids. Phase slots are rotation names. An empty phase-slot cell leaves that slot empty. The same phase name may be used for more than one phase.
+- Do not invent catalogue or rotation config ids. Do not request taper slots, race-week slots, or rotation ids. Phase fields are existing phase preset slugs: baseBuildPhaseSlug, buildToPeakPhaseSlug, taperPhaseSlug, raceWeekPhaseSlug. An empty phase slug unlinks that phase. The same phase slug may be used for more than one phase.
 - For fixes, return a CSV with columns field,value (one row per field to change). Leave value blank only when keeping on file. Writable fields: ${PRESET_PATCH_WRITABLE_FIELDS.join(", ")}.`;
 
 export function buildPresetValidateLlmPacket(row: PresetValidateRow): string {
@@ -235,26 +235,14 @@ export function buildPresetValidateLlmPacket(row: PresetValidateRow): string {
     ]),
     "",
     block("Phase presets", [
+      line("baseBuildPhaseSlug", row.baseBuildPhasePreset?.slug),
       line("baseBuildPhaseName", row.baseBuildPhasePreset?.name),
-      line("baseBuildLongRun", row.baseBuildPhasePreset?.longRunConfig?.name),
-      line("baseBuildEasy", row.baseBuildPhasePreset?.easyConfig?.name),
-      line("baseBuildTempo", row.baseBuildPhasePreset?.tempoConfig?.name),
-      line("baseBuildIntervals", row.baseBuildPhasePreset?.intervalsConfig?.name),
+      line("buildToPeakPhaseSlug", row.buildToPeakPhasePreset?.slug),
       line("buildToPeakPhaseName", row.buildToPeakPhasePreset?.name),
-      line("buildToPeakLongRun", row.buildToPeakPhasePreset?.longRunConfig?.name),
-      line("buildToPeakEasy", row.buildToPeakPhasePreset?.easyConfig?.name),
-      line("buildToPeakTempo", row.buildToPeakPhasePreset?.tempoConfig?.name),
-      line("buildToPeakIntervals", row.buildToPeakPhasePreset?.intervalsConfig?.name),
+      line("taperPhaseSlug", row.taperPhasePreset?.slug),
       line("taperPhaseName", row.taperPhasePreset?.name),
-      line("taperLongRun", row.taperPhasePreset?.longRunConfig?.name),
-      line("taperEasy", row.taperPhasePreset?.easyConfig?.name),
-      line("taperTempo", row.taperPhasePreset?.tempoConfig?.name),
-      line("taperIntervals", row.taperPhasePreset?.intervalsConfig?.name),
+      line("raceWeekPhaseSlug", row.raceWeekPhasePreset?.slug),
       line("raceWeekPhaseName", row.raceWeekPhasePreset?.name),
-      line("raceWeekLongRun", row.raceWeekPhasePreset?.longRunConfig?.name),
-      line("raceWeekEasy", row.raceWeekPhasePreset?.easyConfig?.name),
-      line("raceWeekTempo", row.raceWeekPhasePreset?.tempoConfig?.name),
-      line("raceWeekIntervals", row.raceWeekPhasePreset?.intervalsConfig?.name),
     ]),
     "",
     block("Stored values", [

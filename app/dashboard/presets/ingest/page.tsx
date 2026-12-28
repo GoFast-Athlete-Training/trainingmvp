@@ -68,7 +68,7 @@ function PresetIngestPreviewTable({
                 </span>
               </td>
               <td className="px-3 py-2 font-medium">{r.row.title || "—"}</td>
-              <td className="px-3 py-2">{r.row.targetDistance || "—"}</td>
+              <td className="px-3 py-2">{r.row.targetDistanceLabel || "—"}</td>
               <td className="px-3 py-2 text-gray-600">
                 {r.row.minWeeklyMiles ?? "—"}–{r.row.maxWeeklyMiles ?? "—"} mpw
               </td>
@@ -77,10 +77,10 @@ function PresetIngestPreviewTable({
               </td>
               <td className="px-3 py-2 text-xs text-gray-600">
                 {[
-                  r.row.baseBuildPhaseName,
-                  r.row.buildToPeakPhaseName,
-                  r.row.taperPhaseName,
-                  r.row.raceWeekPhaseName,
+                  r.row.baseBuildPhaseSlug,
+                  r.row.buildToPeakPhaseSlug,
+                  r.row.taperPhaseSlug,
+                  r.row.raceWeekPhaseSlug,
                 ]
                   .filter(Boolean)
                   .join(" · ") || "—"}
@@ -161,16 +161,14 @@ function PresetIngestFields({
     "taperWeek2LongRunMiles",
     "raceWeekMiles",
     "paceNudgeSecPerMile",
-    "durationWeeks",
-    "suggestedEasyOffsetSec",
-    "suggestedLongRunOffsetSec",
-    "suggestedThresholdOffsetSec",
-    "suggestedIntervalOffsetSec",
+    "tempoIdealDow",
+    "intervalIdealDow",
+    "longRunDefaultDow",
   ]);
   const fields = PRESET_INGEST_CSV_COLUMNS.map((key) => ({
     key,
-    label: key === "personaSlug" ? "personaSlug (optional)" : key,
-    type: key === "targetDistance" ? ("select" as const) : numberFields.has(key) ? ("number" as const) : ("text" as const),
+    label: key === "personaSlug" || key === "goalSlug" ? `${key} (optional)` : key,
+    type: key === "targetDistanceLabel" ? ("select" as const) : numberFields.has(key) ? ("number" as const) : ("text" as const),
     previewOnly: previewOnly.has(key),
   }));
 
@@ -188,8 +186,8 @@ function PresetIngestFields({
             <select
               id={`${idPrefix}-${f.key}`}
               className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2"
-              value={row.targetDistance}
-              onChange={(e) => onChange({ ...row, targetDistance: e.target.value })}
+              value={row.targetDistanceLabel}
+              onChange={(e) => onChange({ ...row, targetDistanceLabel: e.target.value })}
             >
               {TARGET_DISTANCE_OPTIONS.map((d) => (
                 <option key={d || "none"} value={d}>
@@ -344,7 +342,7 @@ export default function PresetIngestPage() {
         <div>
           <h1 className="text-2xl font-bold">Import plan presets</h1>
           <p className="mt-1 text-sm text-gray-600">
-            Manual entry, AI paste, or CSV. A row creates the training preset, any phase presets named in it, and the four rotation slots on each of those phase presets. An empty slot stays empty. Rotation names are checked on import.
+            Manual entry, AI paste, or CSV. A row writes plan meta and links existing phase presets by slug. Create the phases first. An unknown phase slug fails that row.
           </p>
           <p className="mt-1 text-sm text-gray-600">
             Import creates new presets. To evolve an existing template without the wizard, open it from

@@ -123,7 +123,7 @@ Long runs are baseStartLongRunMiles to baseEndLongRunMiles, then entryLongRunMil
 
 Taper and race week are a three-week cap that steps the week down from the band. They are not a second preference. Propose taperWeek1TotalMiles, taperWeek1LongRunMiles, taperWeek2TotalMiles, taperWeek2LongRunMiles, or raceWeekMiles only when that field is empty. Leave a filled cap alone. An empty raceWeekMiles is one mileage under the band and below taper week 2.
 
-Do not propose phase names, rotations, pace, peak volume, or a weekly min and max for base. Omit a field to leave it unchanged.
+Do not propose phase slugs, rotations, pace, peak volume, or a weekly min and max for base. Omit a field to leave it unchanged.
 
 Output JSON:
 {

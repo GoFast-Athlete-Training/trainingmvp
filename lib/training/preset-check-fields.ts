@@ -34,7 +34,7 @@ export async function checkPresetFields(opts: {
 
   const systemPrompt = `You inspect a GoFast training preset sheet. Look only at how the fields are filled. Do not invent a new plan from the persona story. Do not propose replacement values.
 
-Flag empty cells the sheet implies should be filled, miles that break the bands already in the packet, and phase or rotation names that are empty when the miles imply a phase. Omit a field that looks fine.
+Flag empty cells the sheet implies should be filled, miles that break the bands already in the packet, and phase slugs that are empty when the miles imply a phase. Omit a field that looks fine.
 
 Output JSON:
 {

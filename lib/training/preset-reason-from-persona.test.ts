@@ -11,7 +11,7 @@ test("persona fill keeps the band and long runs, and only an empty cap", () => {
       { field: "baseWeeklyMaxMiles", value: "40" },
       { field: "peakWeeklyVolumeMiles", value: "55" },
       { field: "buildToPeakLongRun", value: "Made up long run" },
-      { field: "buildToPeakPhaseName", value: "marathon peak" },
+      { field: "buildToPeakPhaseSlug", value: "marathon-peak" },
       { field: "taperWeek1TotalMiles", value: "35" },
       { field: "raceWeekMiles", value: "12" },
       { field: "paceNudgeSecPerMile", value: "-10" },

@@ -18,7 +18,9 @@ export async function findPhasePresetBySlug(
     phasePresets?: { id: string; slug?: string; name: string }[];
   };
   if (!res.ok) return null;
-  return (
-    (json.phasePresets ?? []).find((row) => (row.slug ?? "").toLowerCase() === normalized) ?? null
+  const match = (json.phasePresets ?? []).find(
+    (row) => (row.slug ?? "").toLowerCase() === normalized,
   );
+  if (!match?.slug) return null;
+  return { id: match.id, slug: match.slug, name: match.name };
 }

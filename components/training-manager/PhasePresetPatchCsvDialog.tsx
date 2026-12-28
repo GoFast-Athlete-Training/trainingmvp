@@ -121,10 +121,8 @@ export default function PhasePresetPatchCsvDialog({ open, onClose, phaseId, onAp
           <div>
             <h2 className="text-lg font-semibold text-gray-900">Patch phase from CSV</h2>
             <p className="mt-1 text-sm text-gray-600">
-              <code className="text-xs">field,value</code> rows for name, description, and rotation names (
-              longRun, easy, tempo, intervals). Bulk phase shape across many plans lives on{" "}
-              <span className="font-medium">Plan presets → Import</span> or plan{" "}
-              <span className="font-medium">Patch from CSV</span>.
+              <code className="text-xs">field,value</code> rows for name and description. Workout mapping
+              stays on Catalogue CSV. Plan CSV links this phase by slug.
             </p>
           </div>
           <button type="button" onClick={close} className="rounded-md p-1 text-gray-500 hover:bg-gray-100">
