@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { Boxes, Layers, ListTree, Repeat, UserRound, Users } from "lucide-react";
+import { Boxes, Layers, ListTree, Repeat, Sparkles, UserRound, Users } from "lucide-react";
 
 const PHASE_HREF = "/dashboard/phase-presets";
 
@@ -21,6 +21,9 @@ export default function TrainingManagerSidebar() {
   const phaseActive = pathname === PHASE_HREF || pathname.startsWith(`${PHASE_HREF}/`);
   const runTypeActive =
     pathname === "/dashboard/long-run-config" || pathname.startsWith("/dashboard/long-run-config/");
+  const athleteSubmissionsActive =
+    pathname === "/dashboard/athlete-submissions" ||
+    pathname.startsWith("/dashboard/athlete-submissions/");
 
   return (
     <aside className="flex h-full min-h-0 w-64 shrink-0 flex-col border-r border-gray-200 bg-white">
@@ -94,6 +97,15 @@ export default function TrainingManagerSidebar() {
           >
             <Layers className="h-4 w-4 shrink-0" />
             <span className="font-medium">Workout catalogue</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => router.push("/dashboard/athlete-submissions")}
+            className={navButtonClass(athleteSubmissionsActive)}
+          >
+            <Sparkles className="h-4 w-4 shrink-0" />
+            <span className="font-medium">Athlete submissions</span>
           </button>
         </div>
       </nav>

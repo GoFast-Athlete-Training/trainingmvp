@@ -192,8 +192,8 @@ export default function CatalogueListPage() {
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Workout catalogue</h1>
           <p className="mt-1 text-gray-600">
-            Published catalogue SOT on workout_catalogue. CSV and promote live here. Product app
-            materializes plan weeks from published rows.
+            Published catalogue SOT on workout_catalogue. CSV, create, and edit published rows here.
+            Athlete library submissions and promote live on Athlete submissions.
           </p>
         </div>
         <button
@@ -206,7 +206,7 @@ export default function CatalogueListPage() {
         </button>
       </div>
 
-      <CatalogueStaffOps onPromoted={() => void load()} />
+      <CatalogueStaffOps onCatalogueChanged={() => void load()} />
 
       {message ? (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
