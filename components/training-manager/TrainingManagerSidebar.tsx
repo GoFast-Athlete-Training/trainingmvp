@@ -70,15 +70,6 @@ export default function TrainingManagerSidebar() {
 
           <button
             type="button"
-            onClick={() => router.push("/dashboard/long-run-config")}
-            className={navButtonClass(runTypeActive)}
-          >
-            <Repeat className="h-4 w-4 shrink-0" />
-            <span className="font-medium">Run Type Config</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => router.push("/dashboard/personas")}
             className={navButtonClass(
               pathname === "/dashboard/personas" || pathname.startsWith("/dashboard/personas/"),
