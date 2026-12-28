@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authFetch } from "@/components/AppProviders";
 import { CataloguePasteIngestPanel } from "@/components/training-manager/CataloguePasteIngestPanel";
+import { CatalogueStaffOps } from "@/components/training-manager/CatalogueStaffOps";
 import {
   CatalogueEditForm,
   type CatalogueFormItem,
@@ -59,7 +60,12 @@ export default function CatalogueListPage() {
     setLoading(true);
     try {
       const res = await authFetch("/api/training/catalogue");
-      const data = (await res.json()) as { items?: ListItem[] };
+      const data = (await res.json()) as { items?: ListItem[]; error?: string };
+      if (!res.ok) {
+        setItems([]);
+        setMessage(data.error ?? "Could not load published catalogue");
+        return;
+      }
       setItems(data.items ?? []);
     } finally {
       setLoading(false);
@@ -186,8 +192,8 @@ export default function CatalogueListPage() {
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Workout catalogue</h1>
           <p className="mt-1 text-gray-600">
-            Coach-defined workouts (intervals, tempo, etc.). Product app uses these when materializing
-            plan weeks.
+            Published catalogue SOT on workout_catalogue. CSV and promote live here. Product app
+            materializes plan weeks from published rows.
           </p>
         </div>
         <button
@@ -199,6 +205,8 @@ export default function CatalogueListPage() {
           New workout
         </button>
       </div>
+
+      <CatalogueStaffOps onPromoted={() => void load()} />
 
       {message ? (
         <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">

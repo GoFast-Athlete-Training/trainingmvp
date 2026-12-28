@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { authFetch } from "@/components/AppProviders";
-import { generateCatalogueSlug } from "@/lib/catalogue-slug";
 import { normalizeTrainingIntentArray } from "@/lib/catalogue-training-intents";
 import { CANONICAL_PACE_KEYS } from "@/lib/training/preset-strategy";
 import {
@@ -48,6 +47,10 @@ export type CatalogueFormItem = {
   intendedHRBpmLow: number | null;
   intendedHRBpmHigh: number | null;
   notes: string | null;
+  aerobicCoefficient?: number | null;
+  intensityCoefficient?: number | null;
+  intensitySustainCoefficient?: number | null;
+  aggregateIntensityCoefficient?: number | null;
   trainingIntent?: string[] | null;
 };
 
@@ -394,7 +397,6 @@ export function CatalogueEditForm({
   onSaved: (saved?: { id: string }) => Promise<void>;
 }) {
   const p = aiPrefill;
-  const [lockSlugFromName, setLockSlugFromName] = useState(() => !initial);
   const nameInit = str(p?.name ?? initial?.name);
 
   const wf = p?.warmupFraction ?? initial?.warmupFraction;
@@ -407,10 +409,15 @@ export function CatalogueEditForm({
   const [form, setForm] = useState({
     name: nameInit,
     runSubType: str(p?.runSubType ?? initial?.runSubType),
-    slug:
-      str(p?.slug ?? initial?.slug) ||
-      (nameInit ? generateCatalogueSlug(nameInit) : ""),
     description: str(p?.description ?? initial?.description),
+    aerobicCoefficient: str(p?.aerobicCoefficient ?? initial?.aerobicCoefficient),
+    intensityCoefficient: str(p?.intensityCoefficient ?? initial?.intensityCoefficient),
+    intensitySustainCoefficient: str(
+      p?.intensitySustainCoefficient ?? initial?.intensitySustainCoefficient
+    ),
+    aggregateIntensityCoefficient: str(
+      p?.aggregateIntensityCoefficient ?? initial?.aggregateIntensityCoefficient
+    ),
     workoutType: str(p?.workoutType ?? initial?.workoutType) || "Tempo",
     paceAnchor: paceInit,
     warmupMiles:
@@ -722,12 +729,16 @@ export function CatalogueEditForm({
       }
     }
 
-    const st = form.slug.trim();
-    if (st === "") {
-      if (initial) body.slug = null;
-    } else {
-      body.slug = st;
-    }
+    const coef = (v: string) => {
+      const t = v.trim();
+      if (!t) return null;
+      const n = Number(t);
+      return Number.isFinite(n) ? n : null;
+    };
+    body.aerobicCoefficient = coef(form.aerobicCoefficient);
+    body.intensityCoefficient = coef(form.intensityCoefficient);
+    body.intensitySustainCoefficient = coef(form.intensitySustainCoefficient);
+    body.aggregateIntensityCoefficient = coef(form.aggregateIntensityCoefficient);
 
     try {
       const res = await authFetch(
@@ -782,14 +793,7 @@ export function CatalogueEditForm({
             <input
               className="w-full border rounded px-2 py-1.5"
               value={form.name}
-              onChange={(e) => {
-                const name = e.target.value;
-                setForm((f) => ({
-                  ...f,
-                  name,
-                  ...(lockSlugFromName ? { slug: generateCatalogueSlug(name) } : {}),
-                }));
-              }}
+              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
               required
             />
           </label>
@@ -799,18 +803,6 @@ export function CatalogueEditForm({
               className="w-full border rounded px-2 py-1.5"
               value={form.runSubType}
               onChange={(e) => setForm((f) => ({ ...f, runSubType: e.target.value }))}
-            />
-          </label>
-          <label className="sm:col-span-2">
-            <span className="block text-xs font-medium text-gray-500 mb-1">Slug (kebab-case)</span>
-            <input
-              className="w-full border rounded px-2 py-1.5 font-mono text-sm"
-              value={form.slug}
-              onChange={(e) => {
-                setLockSlugFromName(false);
-                setForm((f) => ({ ...f, slug: e.target.value.toLowerCase() }));
-              }}
-              pattern="[a-z0-9\\-]*"
             />
           </label>
           <label>
@@ -2202,6 +2194,52 @@ export function CatalogueEditForm({
                 className="w-full border rounded px-2 py-1.5"
                 value={form.intendedHRBpmHigh}
                 onChange={(e) => setForm((f) => ({ ...f, intendedHRBpmHigh: e.target.value }))}
+              />
+            </label>
+            <label>
+              <span className="text-xs">Aerobic coefficient</span>
+              <input
+                className="w-full border rounded px-2 py-1.5"
+                value={form.aerobicCoefficient}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, aerobicCoefficient: e.target.value }))
+                }
+              />
+            </label>
+            <label>
+              <span className="text-xs">Intensity coefficient</span>
+              <input
+                className="w-full border rounded px-2 py-1.5"
+                value={form.intensityCoefficient}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, intensityCoefficient: e.target.value }))
+                }
+              />
+            </label>
+            <label>
+              <span className="text-xs">Intensity sustain coefficient</span>
+              <input
+                className="w-full border rounded px-2 py-1.5"
+                value={form.intensitySustainCoefficient}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    intensitySustainCoefficient: e.target.value,
+                  }))
+                }
+              />
+            </label>
+            <label>
+              <span className="text-xs">Aggregate intensity coefficient</span>
+              <input
+                className="w-full border rounded px-2 py-1.5"
+                value={form.aggregateIntensityCoefficient}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    aggregateIntensityCoefficient: e.target.value,
+                  }))
+                }
               />
             </label>
             <label className="sm:col-span-2">
