@@ -25,6 +25,7 @@ export type CatalogueFormItem = {
   intensityCoefficient?: number | null;
   intensitySustainCoefficient?: number | null;
   aggregateIntensityCoefficient?: number | null;
+  estimatedMiles?: number | null;
   trainingIntent?: string[] | null;
 };
 
@@ -93,6 +94,9 @@ export function CatalogueEditForm({
   const [aggregateIntensityCoefficient, setAggregateIntensityCoefficient] = useState(
     str(p?.aggregateIntensityCoefficient ?? initial?.aggregateIntensityCoefficient)
   );
+  const [estimatedMiles, setEstimatedMiles] = useState(
+    str(p?.estimatedMiles ?? initial?.estimatedMiles)
+  );
   const [body, setBody] = useState<WorkoutBodyDraft>(() => bodyDraftFromSources(initial, p));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -131,6 +135,7 @@ export function CatalogueEditForm({
       intensityCoefficient: coef(intensityCoefficient),
       intensitySustainCoefficient: coef(intensitySustainCoefficient),
       aggregateIntensityCoefficient: coef(aggregateIntensityCoefficient),
+      estimatedMiles: coef(estimatedMiles),
     };
 
     try {
@@ -258,6 +263,14 @@ export function CatalogueEditForm({
                 className="w-full border rounded px-2 py-1.5"
                 value={intensityCoefficient}
                 onChange={(e) => setIntensityCoefficient(e.target.value)}
+              />
+            </label>
+            <label>
+              <span className="text-xs">Estimated miles (work baseline)</span>
+              <input
+                className="w-full border rounded px-2 py-1.5"
+                value={estimatedMiles}
+                onChange={(e) => setEstimatedMiles(e.target.value)}
               />
             </label>
             <label>

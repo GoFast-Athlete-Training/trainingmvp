@@ -1,5 +1,3 @@
-export const WORKOUT_BODY_VERSION = 1 as const;
-
 export const BODY_INTENSITIES = [
   "WARMUP",
   "COOLDOWN",
@@ -10,34 +8,25 @@ export const BODY_INTENSITIES = [
 
 export type BodyIntensity = (typeof BODY_INTENSITIES)[number];
 
-export type BodyLegDraft = {
+export type SegmentDraft = {
   title: string;
   durationType: "DISTANCE" | "TIME";
   durationValue: string;
   distanceUnit: "miles" | "meters";
-  paceOffsetSecPerMile: string;
-  paceKey: string;
+  paceOffset: string;
+  goalRacePace: boolean;
+  hrTargetBpm: string;
   intensity: BodyIntensity;
-  intendedHeartRateZone: string;
-  intendedHRBpmLow: string;
-  intendedHRBpmHigh: string;
-  useScheduleMiles: boolean;
-  scaleToScheduleRemainder: boolean;
-  fractionOfSchedule: string;
 };
 
-export type BodyItemDraft =
-  | ({ kind: "leg" } & BodyLegDraft)
-  | {
-      kind: "repeat";
-      repeatCount: string;
-      recoveryDurationSeconds: string;
-      legs: BodyLegDraft[];
-    };
+export type WorkBlockDraft = {
+  title: string;
+  repeatCount: string;
+  segments: SegmentDraft[];
+};
 
 export type WorkoutBodyDraft = {
-  version: typeof WORKOUT_BODY_VERSION;
-  items: BodyItemDraft[];
+  workBlocks: WorkBlockDraft[];
 };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -60,77 +49,130 @@ function intensityOf(raw: unknown, title: string): BodyIntensity {
   return "ACTIVE";
 }
 
-export function emptyLeg(partial?: Partial<BodyLegDraft>): BodyLegDraft {
+export function emptySegment(partial?: Partial<SegmentDraft>): SegmentDraft {
   return {
     title: "",
     durationType: "DISTANCE",
     durationValue: "",
     distanceUnit: "miles",
-    paceOffsetSecPerMile: "",
-    paceKey: "",
+    paceOffset: "",
+    goalRacePace: false,
+    hrTargetBpm: "",
     intensity: "ACTIVE",
-    intendedHeartRateZone: "",
-    intendedHRBpmLow: "",
-    intendedHRBpmHigh: "",
-    useScheduleMiles: false,
-    scaleToScheduleRemainder: false,
-    fractionOfSchedule: "",
+    ...partial,
+  };
+}
+
+export function emptyWorkBlock(partial?: Partial<WorkBlockDraft>): WorkBlockDraft {
+  return {
+    title: "Work",
+    repeatCount: "1",
+    segments: [emptySegment({ title: "Main set" })],
     ...partial,
   };
 }
 
 export function defaultWorkoutBodyDraft(): WorkoutBodyDraft {
   return {
-    version: WORKOUT_BODY_VERSION,
-    items: [
-      {
-        kind: "leg",
-        ...emptyLeg({
-          title: "Warmup",
-          durationValue: "1.5",
-          intensity: "WARMUP",
-        }),
-      },
-      {
-        kind: "leg",
-        ...emptyLeg({
-          title: "Main set",
-          durationValue: "3",
-          intensity: "ACTIVE",
-        }),
-      },
-      {
-        kind: "leg",
-        ...emptyLeg({
-          title: "Cooldown",
-          durationValue: "1.5",
-          intensity: "COOLDOWN",
-        }),
-      },
+    workBlocks: [
+      emptyWorkBlock({
+        title: "Warmup",
+        repeatCount: "1",
+        segments: [
+          emptySegment({
+            title: "Warmup",
+            durationValue: "1.5",
+            intensity: "WARMUP",
+          }),
+        ],
+      }),
+      emptyWorkBlock({
+        title: "Main set",
+        repeatCount: "1",
+        segments: [
+          emptySegment({
+            title: "Main set",
+            durationValue: "3",
+            intensity: "ACTIVE",
+          }),
+        ],
+      }),
+      emptyWorkBlock({
+        title: "Cooldown",
+        repeatCount: "1",
+        segments: [
+          emptySegment({
+            title: "Cooldown",
+            durationValue: "1.5",
+            intensity: "COOLDOWN",
+          }),
+        ],
+      }),
     ],
   };
 }
 
-function legFromRaw(raw: unknown): BodyLegDraft | null {
+function segmentFromRaw(raw: unknown): SegmentDraft | null {
   if (!isRecord(raw)) return null;
   const title = str(raw.title).trim();
   if (!title) return null;
   const durationType = raw.durationType === "TIME" ? "TIME" : "DISTANCE";
-  return emptyLeg({
+  const goalRacePace = raw.goalRacePace === true;
+  const paceOffset =
+    goalRacePace ? "" : str(raw.paceOffset ?? raw.paceOffsetSecPerMile);
+  const pk = str(raw.paceKey).toLowerCase();
+  const isMp =
+    goalRacePace ||
+    pk === "marathonpace" ||
+    pk === "goalracepace" ||
+    pk === "mp";
+  return emptySegment({
     title,
     durationType,
     durationValue: str(raw.durationValue),
     distanceUnit: raw.distanceUnit === "meters" ? "meters" : "miles",
-    paceOffsetSecPerMile: str(raw.paceOffsetSecPerMile),
-    paceKey: str(raw.paceKey),
+    paceOffset: isMp ? "" : paceOffset,
+    goalRacePace: isMp,
+    hrTargetBpm: str(raw.hrTargetBpm ?? raw.intendedHRBpmLow),
     intensity: intensityOf(raw.intensity, title),
-    intendedHeartRateZone: str(raw.intendedHeartRateZone),
-    intendedHRBpmLow: str(raw.intendedHRBpmLow),
-    intendedHRBpmHigh: str(raw.intendedHRBpmHigh),
-    useScheduleMiles: raw.useScheduleMiles === true,
-    scaleToScheduleRemainder: raw.scaleToScheduleRemainder === true,
-    fractionOfSchedule: str(raw.fractionOfSchedule),
   });
+}
+
+function blockFromRaw(raw: unknown): WorkBlockDraft | null {
+  if (!isRecord(raw)) return null;
+  const segsRaw = raw.segments ?? raw.legs;
+  if (!Array.isArray(segsRaw) || segsRaw.length === 0) return null;
+  const segments = segsRaw
+    .map(segmentFromRaw)
+    .filter((s): s is SegmentDraft => Boolean(s));
+  if (segments.length === 0) return null;
+  const repeatCount = str(raw.repeatCount) || "1";
+  const title = str(raw.title).trim() || segments[0]!.title;
+  return { title, repeatCount, segments };
+}
+
+function legacyItemsToBlocks(items: unknown[]): WorkBlockDraft[] {
+  const blocks: WorkBlockDraft[] = [];
+  for (const row of items) {
+    if (!isRecord(row)) continue;
+    if (row.kind === "repeat") {
+      const segs = Array.isArray(row.legs)
+        ? row.legs.map(segmentFromRaw).filter((s): s is SegmentDraft => Boolean(s))
+        : [];
+      if (segs.length === 0) continue;
+      blocks.push({
+        title: segs.find((s) => s.intensity === "ACTIVE")?.title ?? "Repeat",
+        repeatCount: str(row.repeatCount) || "2",
+        segments: segs,
+      });
+      continue;
+    }
+    const seg = segmentFromRaw(row);
+    if (seg) {
+      blocks.push({ title: seg.title, repeatCount: "1", segments: [seg] });
+    }
+  }
+  return blocks;
 }
 
 export function workoutBodyDraftFromUnknown(raw: unknown): WorkoutBodyDraft | null {
@@ -142,28 +184,20 @@ export function workoutBodyDraftFromUnknown(raw: unknown): WorkoutBodyDraft | nu
       return null;
     }
   }
-  if (!isRecord(json) || !Array.isArray(json.items) || json.items.length === 0) return null;
-  const items: BodyItemDraft[] = [];
-  for (const row of json.items) {
-    if (!isRecord(row)) continue;
-    if (row.kind === "repeat") {
-      const legs = Array.isArray(row.legs)
-        ? row.legs.map(legFromRaw).filter((leg): leg is BodyLegDraft => Boolean(leg))
-        : [];
-      if (legs.length === 0) continue;
-      items.push({
-        kind: "repeat",
-        repeatCount: str(row.repeatCount) || "2",
-        recoveryDurationSeconds: str(row.recoveryDurationSeconds),
-        legs,
-      });
-      continue;
-    }
-    const leg = legFromRaw(row);
-    if (leg) items.push({ kind: "leg", ...leg });
+  if (!isRecord(json)) return null;
+  if (Array.isArray(json.workBlocks) && json.workBlocks.length > 0) {
+    const workBlocks = json.workBlocks
+      .map(blockFromRaw)
+      .filter((b): b is WorkBlockDraft => Boolean(b));
+    if (workBlocks.length === 0) return null;
+    return { workBlocks };
   }
-  if (items.length === 0) return null;
-  return { version: WORKOUT_BODY_VERSION, items };
+  if (Array.isArray(json.items) && json.items.length > 0) {
+    const workBlocks = legacyItemsToBlocks(json.items);
+    if (workBlocks.length === 0) return null;
+    return { workBlocks };
+  }
+  return null;
 }
 
 function numOrNull(raw: string): number | null {
@@ -173,70 +207,55 @@ function numOrNull(raw: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-function serializeLeg(leg: BodyLegDraft): Record<string, unknown> | null {
-  const title = leg.title.trim();
+function serializeSegment(seg: SegmentDraft): Record<string, unknown> | null {
+  const title = seg.title.trim();
   if (!title || title === "Work") return null;
-  const durationValue = Number(leg.durationValue);
+  const durationValue = Number(seg.durationValue);
   if (!Number.isFinite(durationValue) || durationValue < 0) return null;
   const out: Record<string, unknown> = {
     title,
-    durationType: leg.durationType,
+    durationType: seg.durationType,
     durationValue,
-    intensity: leg.intensity,
+    intensity: seg.intensity === "INTERVAL" ? "ACTIVE" : seg.intensity,
+    hrTargetBpm: null,
   };
-  if (leg.durationType === "DISTANCE") out.distanceUnit = leg.distanceUnit;
-  const offset = numOrNull(leg.paceOffsetSecPerMile);
-  if (offset != null) out.paceOffsetSecPerMile = Math.round(offset);
-  if (leg.paceKey.trim()) out.paceKey = leg.paceKey.trim();
-  if (leg.intendedHeartRateZone.trim()) {
-    out.intendedHeartRateZone = leg.intendedHeartRateZone.trim();
+  if (seg.durationType === "DISTANCE") out.distanceUnit = seg.distanceUnit;
+  if (seg.goalRacePace) {
+    out.goalRacePace = true;
+  } else {
+    const offset = numOrNull(seg.paceOffset);
+    if (offset != null) out.paceOffset = Math.round(offset);
   }
-  const hrLow = numOrNull(leg.intendedHRBpmLow);
-  const hrHigh = numOrNull(leg.intendedHRBpmHigh);
-  if (hrLow != null) out.intendedHRBpmLow = Math.round(hrLow);
-  if (hrHigh != null) out.intendedHRBpmHigh = Math.round(hrHigh);
-  if (leg.useScheduleMiles) out.useScheduleMiles = true;
-  if (leg.scaleToScheduleRemainder) out.scaleToScheduleRemainder = true;
-  const frac = numOrNull(leg.fractionOfSchedule);
-  if (frac != null) out.fractionOfSchedule = frac;
+  const hr = numOrNull(seg.hrTargetBpm);
+  if (hr != null) out.hrTargetBpm = Math.round(hr);
   return out;
 }
 
 export function serializeWorkoutBodyDraft(
   draft: WorkoutBodyDraft
-): { ok: true; body: { version: 1; items: Record<string, unknown>[] } } | { ok: false; error: string } {
-  const items: Record<string, unknown>[] = [];
-  for (const item of draft.items) {
-    if (item.kind === "repeat") {
-      const repeatCount = Math.floor(Number(item.repeatCount));
-      if (!Number.isFinite(repeatCount) || repeatCount < 2) {
-        return { ok: false, error: "repeat blocks need a repeat count of 2 or more" };
+): { ok: true; body: { workBlocks: Record<string, unknown>[] } } | { ok: false; error: string } {
+  const workBlocks: Record<string, unknown>[] = [];
+  for (const block of draft.workBlocks) {
+    const segments: Record<string, unknown>[] = [];
+    for (const seg of block.segments) {
+      const serialized = serializeSegment(seg);
+      if (!serialized) {
+        return {
+          ok: false,
+          error: "each workoutBody segment needs a human title and duration",
+        };
       }
-      const legs: Record<string, unknown>[] = [];
-      for (const leg of item.legs) {
-        const serialized = serializeLeg(leg);
-        if (!serialized) {
-          return { ok: false, error: "each workoutBody step needs a human segment title and duration" };
-        }
-        legs.push(serialized);
-      }
-      if (legs.length === 0) {
-        return { ok: false, error: "each repeat needs at least one named step" };
-      }
-      const rec: Record<string, unknown> = { kind: "repeat", repeatCount, legs };
-      const recSec = numOrNull(item.recoveryDurationSeconds);
-      if (recSec != null && recSec > 0) rec.recoveryDurationSeconds = Math.round(recSec);
-      items.push(rec);
-      continue;
+      segments.push(serialized);
     }
-    const serialized = serializeLeg(item);
-    if (!serialized) {
-      return { ok: false, error: "each workoutBody step needs a human segment title and duration" };
+    if (segments.length === 0) {
+      return { ok: false, error: "each work block needs at least one segment" };
     }
-    items.push({ kind: "leg", ...serialized });
+    const repeatCount = Math.max(1, Math.floor(Number(block.repeatCount) || 1));
+    const title = block.title.trim() || segments[0]!.title;
+    workBlocks.push({ title, segments, repeatCount });
   }
-  if (items.length === 0) {
-    return { ok: false, error: "workoutBody needs at least one named step" };
+  if (workBlocks.length === 0) {
+    return { ok: false, error: "workoutBody needs at least one work block" };
   }
-  return { ok: true, body: { version: 1, items } };
+  return { ok: true, body: { workBlocks } };
 }

@@ -1,0 +1,5 @@
+# Training persona / preset / infer
+
+Canon lives on **prod** — see [`gofastapp-mvp/.cursor/rules/training-persona-preset-canon.mdc`](../../gofastapp-mvp/.cursor/rules/training-persona-preset-canon.mdc).
+
+Training Manage is staff shell; `training_plan_persona` and matcher code SOT is **gofastapp-mvp**.

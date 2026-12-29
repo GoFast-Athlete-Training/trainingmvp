@@ -2,27 +2,28 @@
 
 import {
   BODY_INTENSITIES,
-  emptyLeg,
-  type BodyItemDraft,
-  type BodyLegDraft,
+  emptySegment,
+  emptyWorkBlock,
+  type SegmentDraft,
+  type WorkBlockDraft,
   type WorkoutBodyDraft,
 } from "@/lib/training/workout-body-editor";
 
-function LegFields({
-  leg,
+function SegmentFields({
+  segment,
   onChange,
 }: {
-  leg: BodyLegDraft;
-  onChange: (next: BodyLegDraft) => void;
+  segment: SegmentDraft;
+  onChange: (next: SegmentDraft) => void;
 }) {
-  const set = (patch: Partial<BodyLegDraft>) => onChange({ ...leg, ...patch });
+  const set = (patch: Partial<SegmentDraft>) => onChange({ ...segment, ...patch });
   return (
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
       <label className="sm:col-span-2">
         <span className="text-xs text-gray-500">Segment title</span>
         <input
           className="w-full border rounded px-2 py-1.5"
-          value={leg.title}
+          value={segment.title}
           onChange={(e) => set({ title: e.target.value })}
           required
         />
@@ -31,8 +32,8 @@ function LegFields({
         <span className="text-xs text-gray-500">Intensity</span>
         <select
           className="w-full border rounded px-2 py-1.5"
-          value={leg.intensity}
-          onChange={(e) => set({ intensity: e.target.value as BodyLegDraft["intensity"] })}
+          value={segment.intensity}
+          onChange={(e) => set({ intensity: e.target.value as SegmentDraft["intensity"] })}
         >
           {BODY_INTENSITIES.map((v) => (
             <option key={v} value={v}>
@@ -45,7 +46,7 @@ function LegFields({
         <span className="text-xs text-gray-500">Duration type</span>
         <select
           className="w-full border rounded px-2 py-1.5"
-          value={leg.durationType}
+          value={segment.durationType}
           onChange={(e) =>
             set({ durationType: e.target.value === "TIME" ? "TIME" : "DISTANCE" })
           }
@@ -56,20 +57,20 @@ function LegFields({
       </label>
       <label>
         <span className="text-xs text-gray-500">
-          {leg.durationType === "TIME" ? "Minutes" : "Distance"}
+          {segment.durationType === "TIME" ? "Minutes" : "Distance"}
         </span>
         <input
           className="w-full border rounded px-2 py-1.5"
-          value={leg.durationValue}
+          value={segment.durationValue}
           onChange={(e) => set({ durationValue: e.target.value })}
         />
       </label>
-      {leg.durationType === "DISTANCE" ? (
+      {segment.durationType === "DISTANCE" ? (
         <label>
           <span className="text-xs text-gray-500">Unit</span>
           <select
             className="w-full border rounded px-2 py-1.5"
-            value={leg.distanceUnit}
+            value={segment.distanceUnit}
             onChange={(e) =>
               set({ distanceUnit: e.target.value === "meters" ? "meters" : "miles" })
             }
@@ -79,47 +80,38 @@ function LegFields({
           </select>
         </label>
       ) : null}
-      <label>
-        <span className="text-xs text-gray-500">Pace offset sec/mi</span>
-        <input
-          className="w-full border rounded px-2 py-1.5"
-          value={leg.paceOffsetSecPerMile}
-          onChange={(e) => set({ paceOffsetSecPerMile: e.target.value })}
-        />
-      </label>
-      <label>
-        <span className="text-xs text-gray-500">Pace key</span>
+      <label className="sm:col-span-2">
+        <span className="text-xs text-gray-500">Goal race pace</span>
         <select
           className="w-full border rounded px-2 py-1.5"
-          value={leg.paceKey}
-          onChange={(e) => set({ paceKey: e.target.value })}
+          value={segment.goalRacePace ? "goal" : "offset"}
+          onChange={(e) =>
+            set({
+              goalRacePace: e.target.value === "goal",
+              paceOffset: e.target.value === "goal" ? "" : segment.paceOffset,
+            })
+          }
         >
-          <option value="">5K / current</option>
-          <option value="marathonPace">marathonPace</option>
+          <option value="offset">Pace offset vs 5K</option>
+          <option value="goal">Goal race pace</option>
         </select>
       </label>
+      {!segment.goalRacePace ? (
+        <label>
+          <span className="text-xs text-gray-500">Pace offset sec/mi</span>
+          <input
+            className="w-full border rounded px-2 py-1.5"
+            value={segment.paceOffset}
+            onChange={(e) => set({ paceOffset: e.target.value })}
+          />
+        </label>
+      ) : null}
       <label>
-        <span className="text-xs text-gray-500">HR zone</span>
+        <span className="text-xs text-gray-500">HR target bpm</span>
         <input
           className="w-full border rounded px-2 py-1.5"
-          value={leg.intendedHeartRateZone}
-          onChange={(e) => set({ intendedHeartRateZone: e.target.value })}
-        />
-      </label>
-      <label>
-        <span className="text-xs text-gray-500">HR bpm low</span>
-        <input
-          className="w-full border rounded px-2 py-1.5"
-          value={leg.intendedHRBpmLow}
-          onChange={(e) => set({ intendedHRBpmLow: e.target.value })}
-        />
-      </label>
-      <label>
-        <span className="text-xs text-gray-500">HR bpm high</span>
-        <input
-          className="w-full border rounded px-2 py-1.5"
-          value={leg.intendedHRBpmHigh}
-          onChange={(e) => set({ intendedHRBpmHigh: e.target.value })}
+          value={segment.hrTargetBpm}
+          onChange={(e) => set({ hrTargetBpm: e.target.value })}
         />
       </label>
     </div>
@@ -133,7 +125,7 @@ export function CatalogueBodyEditor({
   body: WorkoutBodyDraft;
   onChange: (next: WorkoutBodyDraft) => void;
 }) {
-  const setItems = (items: BodyItemDraft[]) => onChange({ ...body, items });
+  const setBlocks = (workBlocks: WorkBlockDraft[]) => onChange({ workBlocks });
 
   return (
     <div className="space-y-3">
@@ -144,123 +136,134 @@ export function CatalogueBodyEditor({
             type="button"
             className="rounded border px-2 py-1 text-xs"
             onClick={() =>
-              setItems([...body.items, { kind: "leg", ...emptyLeg({ title: "Easy jog" }) }])
+              setBlocks([
+                ...body.workBlocks,
+                emptyWorkBlock({ title: "Easy jog", repeatCount: "1" }),
+              ])
             }
           >
-            Add step
+            Add work block
           </button>
           <button
             type="button"
             className="rounded border px-2 py-1 text-xs"
             onClick={() =>
-              setItems([
-                ...body.items,
-                {
-                  kind: "repeat",
+              setBlocks([
+                ...body.workBlocks,
+                emptyWorkBlock({
+                  title: "600s",
                   repeatCount: "6",
-                  recoveryDurationSeconds: "",
-                  legs: [
-                    emptyLeg({
+                  segments: [
+                    emptySegment({
                       title: "600 strong",
                       durationValue: "600",
                       distanceUnit: "meters",
-                      intensity: "INTERVAL",
+                      intensity: "ACTIVE",
+                      paceOffset: "-10",
                     }),
-                    emptyLeg({
+                    emptySegment({
                       title: "Easy strides",
                       durationValue: "200",
                       distanceUnit: "meters",
                       intensity: "RECOVERY",
+                      paceOffset: "90",
                     }),
                   ],
-                },
+                }),
               ])
             }
           >
-            Add repeat
+            Add repeating block
           </button>
         </div>
       </div>
-      {body.items.map((item, index) => (
-        <div key={index} className="rounded-lg border border-slate-200 bg-slate-50/80 p-3 space-y-2">
+      {body.workBlocks.map((block, blockIndex) => (
+        <div
+          key={blockIndex}
+          className="rounded-lg border border-slate-200 bg-slate-50/80 p-3 space-y-3"
+        >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-gray-600">
-              {item.kind === "repeat" ? `Repeat ${index + 1}` : `Step ${index + 1}`}
-            </span>
+            <label className="flex-1">
+              <span className="text-xs text-gray-500">Work block title</span>
+              <input
+                className="w-full border rounded px-2 py-1.5"
+                value={block.title}
+                onChange={(e) => {
+                  const workBlocks = [...body.workBlocks];
+                  workBlocks[blockIndex] = { ...block, title: e.target.value };
+                  setBlocks(workBlocks);
+                }}
+              />
+            </label>
             <button
               type="button"
-              className="text-xs text-red-700"
-              onClick={() => setItems(body.items.filter((_, i) => i !== index))}
+              className="text-xs text-red-700 shrink-0 mt-4"
+              onClick={() => setBlocks(body.workBlocks.filter((_, i) => i !== blockIndex))}
             >
-              Remove
+              Remove block
             </button>
           </div>
-          {item.kind === "repeat" ? (
-            <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">
-                <label>
-                  <span className="text-xs text-gray-500">Repeat count</span>
-                  <input
-                    className="w-full border rounded px-2 py-1.5"
-                    value={item.repeatCount}
-                    onChange={(e) => {
-                      const items = [...body.items];
-                      items[index] = { ...item, repeatCount: e.target.value };
-                      setItems(items);
-                    }}
-                  />
-                </label>
-                <label>
-                  <span className="text-xs text-gray-500">Cycle recovery seconds</span>
-                  <input
-                    className="w-full border rounded px-2 py-1.5"
-                    value={item.recoveryDurationSeconds}
-                    onChange={(e) => {
-                      const items = [...body.items];
-                      items[index] = { ...item, recoveryDurationSeconds: e.target.value };
-                      setItems(items);
-                    }}
-                  />
-                </label>
+          {block.segments.map((segment, segIndex) => (
+            <div key={segIndex} className="rounded border bg-white p-2 space-y-2">
+              <div className="flex justify-between">
+                <span className="text-xs font-medium text-gray-600">Segment {segIndex + 1}</span>
+                <button
+                  type="button"
+                  className="text-xs text-red-700"
+                  onClick={() => {
+                    const workBlocks = [...body.workBlocks];
+                    workBlocks[blockIndex] = {
+                      ...block,
+                      segments: block.segments.filter((_, i) => i !== segIndex),
+                    };
+                    setBlocks(workBlocks);
+                  }}
+                >
+                  Remove
+                </button>
               </div>
-              {item.legs.map((leg, legIndex) => (
-                <div key={legIndex} className="rounded border bg-white p-2">
-                  <LegFields
-                    leg={leg}
-                    onChange={(next) => {
-                      const items = [...body.items];
-                      const legs = item.legs.map((row, i) => (i === legIndex ? next : row));
-                      items[index] = { ...item, legs };
-                      setItems(items);
-                    }}
-                  />
-                </div>
-              ))}
-              <button
-                type="button"
-                className="text-xs text-gray-700"
-                onClick={() => {
-                  const items = [...body.items];
-                  items[index] = {
-                    ...item,
-                    legs: [...item.legs, emptyLeg({ title: "Easy strides", intensity: "RECOVERY" })],
-                  };
-                  setItems(items);
+              <SegmentFields
+                segment={segment}
+                onChange={(next) => {
+                  const workBlocks = [...body.workBlocks];
+                  const segments = block.segments.map((row, i) =>
+                    i === segIndex ? next : row
+                  );
+                  workBlocks[blockIndex] = { ...block, segments };
+                  setBlocks(workBlocks);
                 }}
-              >
-                Add repeat step
-              </button>
+              />
             </div>
-          ) : (
-            <LegFields
-              leg={item}
-              onChange={(next) => {
-                const items = [...body.items];
-                items[index] = { kind: "leg", ...next };
-                setItems(items);
+          ))}
+          <button
+            type="button"
+            className="text-xs text-gray-700"
+            onClick={() => {
+              const workBlocks = [...body.workBlocks];
+              workBlocks[blockIndex] = {
+                ...block,
+                segments: [
+                  ...block.segments,
+                  emptySegment({ title: "Easy strides", intensity: "RECOVERY" }),
+                ],
+              };
+              setBlocks(workBlocks);
+            }}
+          >
+            Add segment
+          </button>
+          <label>
+            <span className="text-xs text-gray-500">Repeat count</span>
+            <input
+              className="w-full max-w-[8rem] border rounded px-2 py-1.5"
+              value={block.repeatCount}
+              onChange={(e) => {
+                const workBlocks = [...body.workBlocks];
+                workBlocks[blockIndex] = { ...block, repeatCount: e.target.value };
+                setBlocks(workBlocks);
               }}
             />
-          )}
+          </label>
         </div>
       ))}
     </div>

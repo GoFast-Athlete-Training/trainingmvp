@@ -40,6 +40,10 @@ export type PlanPersonaApi = {
   estimated5kPerformanceSummary: string | null;
   estimated5kPerformanceRationale: string | null;
   trainingProfile: PersonaTrainingProfile | null;
+  trainingExperienceScore: number | null;
+  currentVolumeScore: number | null;
+  currentSpeedScore: number | null;
+  currentGoalAggressivenessScore: number | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -98,6 +102,10 @@ export function serializePlanPersona(row: PersonaRow): PlanPersonaApi {
     estimated5kPerformanceSummary: (row.estimated5kPerformanceSummary as string | null) ?? null,
     estimated5kPerformanceRationale: (row.estimated5kPerformanceRationale as string | null) ?? null,
     trainingProfile: coercePersonaTrainingProfile(row.trainingProfile),
+    trainingExperienceScore: (row.trainingExperienceScore as number | null) ?? null,
+    currentVolumeScore: (row.currentVolumeScore as number | null) ?? null,
+    currentSpeedScore: (row.currentSpeedScore as number | null) ?? null,
+    currentGoalAggressivenessScore: (row.currentGoalAggressivenessScore as number | null) ?? null,
     createdAt: toIso(row.createdAt),
     updatedAt: toIso(row.updatedAt),
   };

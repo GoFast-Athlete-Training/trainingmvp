@@ -33,31 +33,18 @@ Output one JSON object with these exact fields:
 - "runSubType": string | null
 - "notes": string | null
 - "purpose": string | null — one coaching sentence
-- "workoutBody": { "version": 1, "items": [ ... ] }
+- "workoutBody": { "workBlocks": [ ... ] }
+- "estimatedMiles": number | null
 - "aerobicCoefficient": number | null
 - "intensityCoefficient": number | null
 - "intensitySustainCoefficient": number | null
 - "aggregateIntensityCoefficient": number | null
 
-Do NOT output slug, id, name, paceAnchor, intendedHeartRateZone, intendedHRBpmLow, intendedHRBpmHigh, warmupMiles, workBaseReps, segmentPaceDist, or any other recipe columns. The server assigns slug from title.
+Do NOT output slug, id, name, version, kind, legs, paceKey, or legacy recipe columns.
 
-workoutBody items are either:
-1) a leg: { "kind": "leg", "title", "durationType": "DISTANCE"|"TIME", "durationValue", "distanceUnit": "miles"|"meters", "paceOffsetSecPerMile", "paceKey", "intensity", "intendedHeartRateZone", "intendedHRBpmLow", "intendedHRBpmHigh" }
-2) a repeat: { "kind": "repeat", "repeatCount": number >= 2, "legs": [ leg, ... ], "recoveryDurationSeconds": number | null }
-
-Every step MUST have a human segment title. Never use "Work" as a title. Examples: "Warmup", "600 strong", "Easy strides", "Easy jog", "Cooldown".
-intensity must be one of: WARMUP, COOLDOWN, ACTIVE, RECOVERY, INTERVAL.
-TIME durationValue is minutes. DISTANCE uses miles or meters.
-paceOffsetSecPerMile is seconds per mile vs current 5K (positive = slower). After @, a bare positive number means +sec/mi.
-For marathon-pace work, set paceKey to "marathonPace" on those steps.
-HR: set intendedHeartRateZone (e.g. "Z2") and/or bpm low/high when the paste names them; otherwise null.
-
-Repeats: keep repeatCount so Garmin can show 1 of N. Put the work leg first, recovery second when there is rest between reps.
-
-Workout type:
-- Intervals: structured repeats (400s, 800s, rolling 400s, pyramids).
-- Tempo: continuous or mile-based threshold. "Rolling hills" is Tempo, not Intervals. "Rolling 400s" is Intervals.
-- LongRun / Easy / Race as named.
+workoutBody.workBlocks[]: title, segments[], repeatCount (>= 1).
+Segments: title, durationType, durationValue, distanceUnit, intensity (WARMUP|COOLDOWN|ACTIVE|RECOVERY), hrTargetBpm.
+Pace: paceOffset (sec/mi vs 5K) OR goalRacePace: true for goal-race-pace work.
 
 Output ONLY a single valid JSON object. No markdown.`;
 
