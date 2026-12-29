@@ -1,25 +1,40 @@
-/** Align with product API: free-form purpose sentences stored as `trainingIntent` string[]. */
+/** Align with product API: `trainingIntent` is one optional string (why). */
 
-/** Dedupe trimmed non-empty strings (order preserved). */
-export function normalizeTrainingIntentArray(values: string[]): string[] {
-  const uniq = new Set<string>();
-  const out: string[] = [];
-  for (const raw of values) {
+export function normalizeTrainingIntentString(raw: unknown): string | null {
+  if (raw === null || raw === undefined) return null;
+  if (typeof raw === "string") {
     const t = raw.trim();
-    if (!t || uniq.has(t)) continue;
-    uniq.add(t);
-    out.push(t);
+    if (!t) return null;
+    if (t.startsWith("[")) {
+      try {
+        return normalizeTrainingIntentString(JSON.parse(t) as unknown);
+      } catch {
+        return t;
+      }
+    }
+    const lines = t
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (lines.length > 1) return lines.join(". ");
+    return t;
   }
-  return out;
+  if (Array.isArray(raw)) {
+    const parts = raw
+      .filter((v): v is string => typeof v === "string")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (!parts.length) return null;
+    return [...new Set(parts)].join(". ");
+  }
+  return null;
 }
 
-/**
- * CSV cell: one sentence per line; empty → [].
- * Whole cell without newlines is a single intent (commas preserved).
- */
-export function parseTrainingIntentFromCell(raw: string): string[] {
-  const t = raw.trim();
-  if (!t) return [];
-  const lines = t.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-  return normalizeTrainingIntentArray(lines.length ? lines : [t]);
+export function parseTrainingIntentFromCell(raw: string): string | null {
+  return normalizeTrainingIntentString(raw);
+}
+
+/** @deprecated */
+export function normalizeTrainingIntentArray(values: string[]): string[] {
+  return values.map((s) => s.trim()).filter(Boolean);
 }

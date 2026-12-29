@@ -10,9 +10,9 @@ import {
   type CatalogueFormItem,
 } from "@/components/training-manager/CatalogueEditForm";
 import {
-  paceCell,
-  repsCell,
+  descriptionListCell,
   trainingIntentListCell,
+  workoutBodyListCell,
   type CatalogueListRow,
 } from "@/lib/training/catalogue-list-cells";
 import { ArrowLeft, Pencil, Plus } from "lucide-react";
@@ -287,8 +287,8 @@ export default function CatalogueListPage() {
                         <th className="p-2">Title</th>
                         <th className="p-2">Slug</th>
                         <th className="p-2">Sub-type</th>
-                        <th className="p-2">Pace</th>
-                        <th className="p-2">Reps / m</th>
+                        <th className="p-2 max-w-[14rem]">Body</th>
+                        <th className="p-2 max-w-[10rem]">Description</th>
                         <th className="p-2 max-w-[10rem]">Purpose</th>
                         <th className="w-24 p-2">Actions</th>
                       </tr>
@@ -299,8 +299,12 @@ export default function CatalogueListPage() {
                           <td className="p-2 font-medium">{it.title || it.name}</td>
                           <td className="p-2 font-mono text-xs text-gray-600">{it.slug ?? "—"}</td>
                           <td className="p-2 text-gray-600">{it.runSubType ? String(it.runSubType) : "—"}</td>
-                          <td className="p-2">{paceCell(it)}</td>
-                          <td className="p-2">{repsCell(it)}</td>
+                          <td className="max-w-[14rem] break-words p-2 text-xs text-gray-700">
+                            {workoutBodyListCell(it)}
+                          </td>
+                          <td className="max-w-[10rem] break-words p-2 text-xs text-gray-600">
+                            {descriptionListCell(it)}
+                          </td>
                           <td className="max-w-[10rem] break-words p-2 text-xs text-gray-600">
                             {trainingIntentListCell(it)}
                           </td>

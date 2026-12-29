@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { authFetch } from "@/components/AppProviders";
-import { normalizeTrainingIntentArray } from "@/lib/catalogue-training-intents";
+import { normalizeTrainingIntentString } from "@/lib/catalogue-training-intents";
 import { CatalogueBodyEditor } from "@/components/training-manager/CatalogueBodyEditor";
 import {
   defaultWorkoutBodyDraft,
@@ -26,7 +26,7 @@ export type CatalogueFormItem = {
   intensitySustainCoefficient?: number | null;
   aggregateIntensityCoefficient?: number | null;
   estimatedMiles?: number | null;
-  trainingIntent?: string[] | null;
+  trainingIntent?: string | null;
 };
 
 function str(v: unknown): string {
@@ -40,11 +40,12 @@ function purposeFrom(row: Record<string, unknown> | CatalogueFormItem | null | u
     return String((row as Record<string, unknown>).purpose).trim();
   }
   const intent = row.trainingIntent;
+  if (typeof intent === "string" && intent.trim()) return intent.trim();
   if (Array.isArray(intent)) {
     return intent
       .map((x) => String(x).trim())
       .filter(Boolean)
-      .join("\n");
+      .join(". ");
   }
   return "";
 }
@@ -125,12 +126,7 @@ export function CatalogueEditForm({
       runSubType: runSubType.trim() || null,
       description: description.trim() || undefined,
       notes: notes.trim() || undefined,
-      trainingIntent: normalizeTrainingIntentArray(
-        purpose
-          .split(/\r?\n/)
-          .map((s) => s.trim())
-          .filter(Boolean)
-      ),
+      trainingIntent: normalizeTrainingIntentString(purpose.trim()) ?? undefined,
       aerobicCoefficient: coef(aerobicCoefficient),
       intensityCoefficient: coef(intensityCoefficient),
       intensitySustainCoefficient: coef(intensitySustainCoefficient),
@@ -223,24 +219,24 @@ export function CatalogueEditForm({
             </select>
           </label>
           <label className="sm:col-span-2">
-            <span className="block text-xs font-medium text-gray-500 mb-1">Description (optional)</span>
-            <input
-              className="w-full border rounded px-2 py-1.5"
+            <span className="block text-xs font-medium text-gray-500 mb-1">
+              Description — what this workout is / how to run it (optional)
+            </span>
+            <textarea
+              className="w-full border rounded px-2 py-1.5 text-sm min-h-[3rem]"
+              rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
           </label>
           <label className="sm:col-span-2">
             <span className="block text-xs font-medium text-gray-500 mb-1">Purpose (optional)</span>
-            <textarea
-              className="w-full border rounded px-2 py-1.5 text-sm min-h-[4.5rem]"
-              rows={3}
+            <input
+              className="w-full border rounded px-2 py-1.5"
               value={purpose}
               onChange={(e) => setPurpose(e.target.value)}
+              placeholder="Why we’re doing this session"
             />
-            <span className="mt-1 block text-[10px] text-gray-500">
-              Stored as training intent for coaching context. One sentence per line if you need several.
-            </span>
           </label>
         </div>
 
